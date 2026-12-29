@@ -28,22 +28,48 @@
       {
         "code": "01",
         "title": "Backend & CLI Architecture",
-        "detail": "Designing lean services, automation utilities, and terminal-native software in C++20, Python, Kotlin, and JavaScript with safe, predictable defaults."
+        "detail": "Designing lean services, automation utilities, and terminal-native software in C++20, Python, Kotlin, and JavaScript with safe, predictable defaults.",
+        "tags": ["C++20", "Python", "Kotlin", "FastAPI"]
       },
       {
         "code": "02",
         "title": "Linux & Android Kernels",
-        "detail": "Building custom Android NetHunter kernels with qcacld-3.0 frame injection, KernelSU integration, native PTY chroot managers, and sysfs tuning."
+        "detail": "Building custom Android NetHunter kernels with qcacld-3.0 frame injection, KernelSU integration, native PTY chroot managers, and sysfs tuning.",
+        "tags": ["Linux 4.19", "qcacld-3.0", "KernelSU", "Chroot / PTY"]
       },
       {
         "code": "03",
         "title": "Embedded Systems & RF",
-        "detail": "Crafting ESP32-S3, ESP8266, and nRF24L01+ hardware tools, 2.4 GHz spectrum waterfall visualizers, RC Sumobot control logic, and mini drone builds."
+        "detail": "Crafting ESP32-S3, ESP8266, and nRF24L01+ hardware tools, 2.4 GHz spectrum waterfall visualizers, RC Sumobot control logic, and mini drone builds.",
+        "tags": ["ESP32-S3", "nRF24L01+", "Sumobot RC", "Mini Drone"]
       },
       {
         "code": "04",
         "title": "Security Research",
-        "detail": "Studying wireless protocol behavior, packet diagnostics, memory inspection tooling, and responsible defensive engineering."
+        "detail": "Studying wireless protocol behavior, packet diagnostics, memory inspection tooling, and responsible defensive engineering.",
+        "tags": ["Wi-Fi Audit", "Packet Flow", "Memory CLI", "RF Lab"]
+      }
+    ],
+    "workbench": [
+      {
+        "label": "OS & KERNEL",
+        "title": "Linux / Android Root",
+        "detail": "Custom NetHunter builds, Termux shell tooling, chroot isolation, and sysfs runtime controls."
+      },
+      {
+        "label": "HARDWARE BENCH",
+        "title": "ESP32-S3 & nRF24L01+",
+        "detail": "Dual-radio 2.4 GHz spectrum sweeps, OLED telemetry readouts, H-bridge motor drivers, and brushless rigs."
+      },
+      {
+        "label": "CORE LANGUAGES",
+        "title": "C / C++20 · Kotlin · Python",
+        "detail": "Low-overhead native tooling paired with Android JNI integration and rapid RF/scripting workflows."
+      },
+      {
+        "label": "ACADEMIC BASE",
+        "title": "UNTIRTA, Indonesia",
+        "detail": "Engineering student bridging classroom fundamentals with hands-on open-source experiments."
       }
     ],
     "namePhilosophy": [
@@ -90,22 +116,22 @@
         "meaning": "Clarity over noise, and quiet balance over extremes."
       }
     ],
-    "literaryQuote": "Di antara cahaya munafik dan gelap yang jujur, aku memilih berdiri di ruang kelabu, mengingat setiap pengkhianatan tanpa perlu mengotori tanganku sendiri.",
+    "literaryQuote": "Between hypocritical light and honest darkness, I choose to stand in the grey space—remembering every betrayal without ever staining my own hands.",
     "literaryQuotes": [
-      "Kegelapan tidak pernah berbohong; ia hanya membuka topeng wajah yang di bawah cahaya berpura-pura suci.",
-      "Di meja kekuasaan, politik hanyalah kawanan anjing lapar yang saling menjilat di depan layar dan saling mengoyak di balik tirai.",
-      "Pengkhianatan tidak pernah lahir dari musuh yang terang-terangan; ia tumbuh di dada orang yang pernah kauberi hangat dan kepercayaan.",
-      "Ada pembunuhan yang tak meninggalkan jejak darah, ketika keadilan dicekik pelan di ruang rapat yang berbau parfum dan dusta.",
-      "Kebencian yang paling sunyi bukanlah amarah yang meledak, melainkan ingatan dingin atas tangan yang menusuk dari belakang sambil tersenyum.",
-      "Politik kotor memelihara anjing penjaga berjas rapi; mereka menggonggong atas nama rakyat, lalu berpesta di atas bangkai harapan.",
-      "Malam mengajarkanku satu hal yang tak dimiliki siang: siapa yang benar-benar berjaga, dan siapa yang mengasah belati dalam diam.",
-      "Setiap janji yang dibunuh oleh kursi kekuasaan meninggalkan mayat kepercayaan yang tak akan pernah bisa dibangkitkan lagi.",
-      "Jangan terlalu percaya pada pelukan yang terlalu erat; sering kali lengan itu hanya sedang mengukur tempat paling tepat untuk menancapkan pisau.",
-      "Di negeri panggung sandiwara, kebenaran dibunuh perlahan dengan tepuk tangan, sementara pengkhianat naik mimbar membawa khotbah moral.",
-      "Aku tidak takut berjalan sendiri di dalam gelap; yang kubenci adalah lentera palsu yang menuntunku tepat ke jurang pengkhianatan.",
-      "Ketika hukum bisa dibeli dan nurani bisa ditukar jabatan, politik tak lebih dari kandang anjing yang berebut tulang dari penderitaan orang kecil.",
-      "Pembunuhan paling keji dalam sejarah manusia bukan sekadar merenggut napas, melainkan membungkam kejujuran sampai semua orang takut bersuara.",
-      "Di antara cahaya munafik dan gelap yang jujur, aku memilih berdiri di ruang kelabu, mengingat setiap pengkhianatan tanpa perlu mengotori tanganku sendiri."
+      "Darkness never lies; it only strips the masks off faces that pretend to be saintly in the light.",
+      "At the table of power, politics is nothing more than a pack of starving hounds licking each other before the cameras and tearing one another apart behind the curtain.",
+      "Betrayal is never born from an open enemy; it grows inside the chest of someone you once gave warmth and trust.",
+      "There are murders that leave no trace of blood, when justice is quietly strangled in meeting rooms reeking of perfume and lies.",
+      "The quietest hatred is not an explosive rage, but the cold memory of a hand that stabbed from behind while smiling.",
+      "Dirty politics keeps well-dressed guard dogs; they bark in the name of the people, then feast upon the carcass of hope.",
+      "The night taught me one thing the day never had: who truly keeps watch, and who sharpens a blade in silence.",
+      "Every promise murdered by a seat of power leaves behind a corpse of trust that can never be resurrected.",
+      "Never trust an embrace held too tightly; too often those arms are only measuring the exact spot to drive the knife.",
+      "In a land built as a stage play, truth is killed slowly to applause, while traitors climb the pulpit preaching morality.",
+      "I am not afraid to walk alone in the dark; what I despise is a false lantern guiding me straight toward the abyss of betrayal.",
+      "When the law can be bought and conscience traded for office, politics is no more than a kennel fighting over bones from the suffering of the weak.",
+      "The cruelest murder in human history is not merely stealing a breath, but silencing honesty until everyone is too afraid to speak.",
+      "Between hypocritical light and honest darkness, I choose to stand in the grey space—remembering every betrayal without ever staining my own hands."
     ]
   },
   "stackMatrix": [
@@ -126,37 +152,99 @@
       "items": ["Git", "Docker", "Flask", "FastAPI", "Termux", "WebGL / Three.js"]
     }
   ],
+  "studioModels": [
+    {
+      "key": "dx4",
+      "label": "DX4 Core",
+      "title": "DX4GREY Precision Monogram",
+      "subtitle": "BRAND ARCHITECTURE · INTERACTIVE LAYERED SCULPTURE",
+      "summary": "A multi-layer titanium and obsidian emblem uniting the Outer Ring, Central X, integrated D & 4, directional chevrons, recessed fiber strips, vernier ticks, and outer gyro gimbals inside a Keplerian shard belt.",
+      "specs": [
+        { "label": "LAYERS", "value": "6 Explodable Sub-Assemblies" },
+        { "label": "FRAMING", "value": "Recessed Fiber & Gyro Gimbals" },
+        { "label": "DETAILING", "value": "24 Hex Bolts · 72 Vernier Ticks" },
+        { "label": "ORBIT", "value": "320 Shards · 3 Sensor Probes" }
+      ],
+      "relatedHref": "#about",
+      "relatedLabel": "Read Symbol Philosophy"
+    },
+    {
+      "key": "rfsuite",
+      "label": "ESP32 RF Lab",
+      "title": "esp32_rfsuite Hardware Specimen",
+      "subtitle": "2.4 GHZ SPECTRUM ANALYZER · DUAL NRF24L01+ PA+LNA",
+      "summary": "Procedural hardware representation of the ESP32-S3 dual-radio 2.4 GHz analyzer featuring carrier PCB traces, gold pin headers, dual SMA dipole antennas with live Fresnel radiation lobes, and an animated OLED waterfall display.",
+      "specs": [
+        { "label": "MCU", "value": "ESP32-S3 WROOM-1U" },
+        { "label": "RADIOS", "value": "Dual nRF24L01+ w/ SMA Dipoles" },
+        { "label": "DISPLAY", "value": "Live 0.96\" OLED Waterfall" },
+        { "label": "BAND", "value": "2.400 – 2.525 GHz Sweep" }
+      ],
+      "relatedHref": "https://github.com/DX4GREY/esp32_rfsuite",
+      "relatedLabel": "View esp32_rfsuite on GitHub ↗"
+    },
+    {
+      "key": "drone",
+      "label": "Mini Drone",
+      "title": "Mini RC Drone Flight Rig",
+      "subtitle": "TECHNOSKILL 2.0 · UI PIPTEK IME FTUI 2026",
+      "summary": "Carbon-weave X-frame quadcopter assembly with dual-board FC/ESC stack, brass hex standoffs, top-mounted LiPo pack with XT30 plug, copper-wound brushless motors, directional navigation LEDs, and spinning propellers.",
+      "specs": [
+        { "label": "CHASSIS", "value": "Twill Carbon X-Frame" },
+        { "label": "STACK", "value": "FC + 4-in-1 Brushless ESC" },
+        { "label": "POWER", "value": "LiPo Pack · XT30 Connector" },
+        { "label": "OPTICS", "value": "Micro FPV Front Mount" }
+      ],
+      "relatedHref": "#certs",
+      "relatedLabel": "View Technoskill 2.0 Credential"
+    },
+    {
+      "key": "sumobot",
+      "label": "Sumobot RC",
+      "title": "Competitive RC Sumobot",
+      "subtitle": "TECHNOCORNER UGM 2026 · KMTETI ROBOTICS",
+      "summary": "Explodable low-clearance armored robot showcasing the beveled titanium wedge plow, wide high-grip drive wheels, internal dual H-bridge motor driver PCB revealed when exploded, and triple forward ToF/IR scan cones.",
+      "specs": [
+        { "label": "ARMOR", "value": "Carbon Shell + Titanium Plow" },
+        { "label": "DRIVE", "value": "4× High-Grip Drive Wheels" },
+        { "label": "ELECTRONICS", "value": "MCU + Dual H-Bridge PCB" },
+        { "label": "SENSORS", "value": "Triple ToF / IR Optical Array" }
+      ],
+      "relatedHref": "https://github.com/DX4GREY/SUMOBOT",
+      "relatedLabel": "View SUMOBOT on GitHub ↗"
+    }
+  ],
   "storyScenes": [
     {
       "num": "01",
-      "short": "SD",
-      "era": "GRADE 6 SD",
+      "short": "6TH",
+      "era": "6TH GRADE",
       "badge": "THE SPARK",
       "headline": "A Threat That",
       "headlineStroke": "Sparked Curiosity.",
       "quote": "Keep playing on that phone and I will send a virus to it.",
       "beats": [
-        "Grade 6 SD. Playing nonstop on my father's phone brought a warning: 'I will send a virus to it.'",
+        "6th grade. Playing nonstop on my father's phone brought a warning: 'I will send a virus to it.'",
         "Instead of stepping back, curiosity lit up. How does sending a virus actually work?"
       ],
       "narrative": "Back in 6th grade, playing nonstop on my father's phone triggered a warning about sending a virus. Instead of stepping back, one question took over my head: how does something like that actually work?",
-      "tags": ["Grade 6 SD", "Father's Phone", "First Question", "Curiosity"],
+      "tags": ["6th Grade", "Father's Phone", "First Question", "Curiosity"],
       "preset": { "material": "obsidian", "explode": 0, "warp": 65, "wave": 70, "pulse": false }
     },
     {
       "num": "02",
-      "short": "SMP",
-      "era": "GRADE 7 SMP",
+      "short": "7TH",
+      "era": "7TH GRADE",
       "badge": "TERMUX",
       "headline": "First Door Into",
       "headlineStroke": "The Terminal.",
       "quote": "One YouTube video, one GitHub Python script, and a black terminal screen.",
       "beats": [
-        "Grade 7 SMP. One YouTube video led me to a Python script hosted on GitHub.",
+        "7th grade. One YouTube video led me to a Python script hosted on GitHub.",
         "Following it opened Termux on Android, my very first door into a command line."
       ],
       "narrative": "In 7th grade, chasing that curiosity led me to a YouTube video pointing to a Python trojan script hosted on GitHub. Following the steps introduced me to Termux on Android, my very first encounter with a real command line.",
-      "tags": ["Grade 7 SMP", "YouTube", "GitHub", "Python", "Termux"],
+      "tags": ["7th Grade", "YouTube", "GitHub", "Python", "Termux"],
       "preset": { "material": "wireframe", "explode": 28, "warp": 105, "wave": 110, "pulse": true }
     },
     {
@@ -194,29 +282,29 @@
     {
       "num": "05",
       "short": "LINUX",
-      "era": "EARLY SMA",
+      "era": "EARLY HIGH SCHOOL",
       "badge": "LINUX AWAKENING",
       "headline": "The Moment",
       "headlineStroke": "Everything Changed.",
       "quote": "Stepping into Linux changed my trajectory forever.",
       "beats": [
-        "Early SMA. Stepping into Linux rewired how I understood computers forever.",
+        "Early high school. Stepping into Linux rewired how I understood computers forever.",
         "I launched DX4GREY on GitHub, explored hacking, and mastered multiple languages."
       ],
       "narrative": "Entering high school, I jumped headfirst into the Linux world. Tweaking Linux internals rewired how I saw technology: I launched my DX4GREY GitHub profile, dove into ethical hacking, and rapidly expanded across multiple programming languages.",
-      "tags": ["Early SMA", "Linux", "DX4GREY GitHub", "Ethical Hacking", "Multi-Language"],
+      "tags": ["High School", "Linux", "DX4GREY GitHub", "Ethical Hacking", "Multi-Language"],
       "preset": { "material": "titanium", "explode": 86, "warp": 255, "wave": 185, "pulse": true }
     },
     {
       "num": "06",
       "short": "NOW",
-      "era": "SMA TO NOW",
+      "era": "HIGH SCHOOL TO NOW",
       "badge": "DEDICATION",
       "headline": "GitHub, Hardware",
       "headlineStroke": "& The Grey Space.",
       "quote": "Every experiment dedicated to open source, kernels, RF waves, and robotics.",
       "beats": [
-        "From early SMA to UNTIRTA today, every chapter lives on GitHub.",
+        "From early high school to UNTIRTA today, every chapter lives on GitHub.",
         "chlinux, nizaw, NetHunter kernels, 2.4 GHz RF labs, Sumobot RC, and Mini RC Drones."
       ],
       "narrative": "From early high school to Sultan Ageng Tirtayasa University (UNTIRTA) today, I dedicated my journey to GitHub and hands-on research: chlinux, nizaw, custom NetHunter kernels, 2.4 GHz RF analyzers, Sumobot RC, and Mini RC Drones.",
@@ -274,34 +362,64 @@
       "name": "chlinux",
       "category": "systems",
       "language": "Kotlin",
+      "role": "Lead Developer",
+      "status": "ACTIVE",
+      "featured": true,
       "description": "Lightweight root Linux chroot manager and native PTY terminal emulator for Android.",
+      "highlights": [
+        "Manages isolated root Linux chroot environments directly on Android devices",
+        "Ships a native PTY terminal emulator for responsive low-overhead shell sessions",
+        "Focused on minimal footprint and predictable lifecycle cleanup"
+      ],
       "url": "https://github.com/DX4GREY/chlinux",
       "stars": 6,
       "updatedAt": "2026-12-29"
     },
     {
-      "name": "nizaw",
-      "category": "systems",
-      "language": "C++",
-      "description": "Modern Linux system and CLI framework written in C++20.",
-      "url": "https://github.com/DX4GREY/nizaw",
-      "stars": 1,
-      "updatedAt": "2026-09-04"
-    },
-    {
       "name": "esp32_rfsuite",
       "category": "embedded",
       "language": "C++",
+      "role": "Firmware & Hardware",
+      "status": "ACTIVE",
+      "featured": true,
       "description": "ESP32-S3 dual nRF24L01+ 2.4 GHz RF analyzer with spectrum scanning, waterfall visualization, event detection, and live hardware diagnostics.",
+      "highlights": [
+        "Coordinates dual nRF24L01+ radios on ESP32-S3 for continuous 2.4 GHz sweeping",
+        "Renders real-time spectrum scanning and rolling waterfall visualization",
+        "Includes event detection and live onboard hardware diagnostics"
+      ],
       "url": "https://github.com/DX4GREY/esp32_rfsuite",
       "stars": 3,
       "updatedAt": "2026-10-09"
     },
     {
+      "name": "nizaw",
+      "category": "systems",
+      "language": "C++",
+      "role": "Author",
+      "status": "ACTIVE",
+      "featured": false,
+      "description": "Modern Linux system and CLI framework written in C++20.",
+      "highlights": [
+        "Structured around modern C++20 idioms for Linux CLI applications",
+        "Designed as a lean, reusable system utility foundation"
+      ],
+      "url": "https://github.com/DX4GREY/nizaw",
+      "stars": 1,
+      "updatedAt": "2026-09-04"
+    },
+    {
       "name": "esp8266_wifitools",
       "category": "embedded",
       "language": "C",
+      "role": "Firmware Author",
+      "status": "RELEASED",
+      "featured": false,
       "description": "Standalone ESP8266 Wi-Fi testing toolkit featuring EvilTwin and Deauther capabilities.",
+      "highlights": [
+        "Runs standalone on low-cost ESP8266 microcontrollers without a host laptop",
+        "Explores wireless frame testing, EvilTwin flows, and Deauther diagnostics"
+      ],
       "url": "https://github.com/DX4GREY/esp8266_wifitools",
       "stars": 19,
       "updatedAt": "2024-03-19"
@@ -310,7 +428,14 @@
       "name": "AirHack-Project",
       "category": "security",
       "language": "Java",
+      "role": "Author",
+      "status": "ACTIVE",
+      "featured": false,
       "description": "Android Wi-Fi penetration testing utility exploring wireless diagnostics and auditing workflows.",
+      "highlights": [
+        "Brings wireless auditing and diagnostic workflows into a mobile interface",
+        "One of the most-starred community repositories in the DX4GREY catalog"
+      ],
       "url": "https://github.com/DX4GREY/AirHack-Project",
       "stars": 20,
       "updatedAt": "2026-10-04"
@@ -319,7 +444,14 @@
       "name": "kernel_xiaomi_beryllium",
       "category": "kernel",
       "language": "C",
+      "role": "Kernel Maintainer",
+      "status": "ACTIVE",
+      "featured": false,
       "description": "Linux 4.19 NetHunter kernel for Poco F1 (beryllium) with qcacld-3.0 frame injection, monitor mode, external adapter support, and KernelSU.",
+      "highlights": [
+        "Patched qcacld-3.0 driver for monitor mode and frame injection",
+        "Includes KernelSU integration and external USB Wi-Fi adapter support"
+      ],
       "url": "https://github.com/DX4GREY/kernel_xiaomi_beryllium",
       "stars": 2,
       "updatedAt": "2026-11-12"
@@ -328,7 +460,14 @@
       "name": "tictactoe_tui",
       "category": "systems",
       "language": "C++",
+      "role": "Author",
+      "status": "RELEASED",
+      "featured": false,
       "description": "Zero-dependency C++17 terminal game featuring an ANSI/termios TUI, 4-level AI opponent, and authoritative TCP matchmaking server.",
+      "highlights": [
+        "Zero external dependencies using raw ANSI escape rendering and termios",
+        "Includes 4-tier AI opponent alongside an authoritative TCP matchmaking server"
+      ],
       "url": "https://github.com/DX4GREY/tictactoe_tui",
       "stars": 0,
       "updatedAt": "2026-11-30"
@@ -337,7 +476,14 @@
       "name": "SUMOBOT",
       "category": "embedded",
       "language": "C++",
+      "role": "Firmware & Control",
+      "status": "COMPETITION",
+      "featured": false,
       "description": "RC Sumobot firmware and motor control logic crafted for competitive robotics.",
+      "highlights": [
+        "Tuned motor control logic for responsive RC Sumobot maneuvers",
+        "Tested on physical chassis rigs built for competitive matches"
+      ],
       "url": "https://github.com/DX4GREY/SUMOBOT",
       "stars": 1,
       "updatedAt": "2026-09-29"

@@ -1,5 +1,14 @@
 import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { createStoryFilmSystem } from './story3d.js';
+import {
+  buildEsp32RfSuite,
+  buildDetailedMiniDrone,
+  buildDetailedSumobot
+} from './hardware3d.js';
 
 function buildStudioEnvironment(renderer) {
   const pmrem = new THREE.PMREMGenerator(renderer);
@@ -18,11 +27,11 @@ function buildStudioEnvironment(renderer) {
     envScene.add(mesh);
   };
 
-  makePanel(20, 4.5, 0xffffff, [0, 10, 0], [0, 0, 0]);
-  makePanel(15, 11, 0x8fb2d8, [-12, 2.5, 4], [0, 0, 0]);
-  makePanel(13, 9, 0xe8cfa0, [12, 1.5, -3], [0, 0, 0]);
-  makePanel(16, 6, 0x526176, [0, -3, 12], [0, 1, 0]);
-  makePanel(18, 12, 0xd8e5f5, [0, 4.5, -13], [0, 0, 0]);
+  makePanel(22, 5, 0xffffff, [0, 10, 0], [0, 0, 0]);
+  makePanel(16, 12, 0x8fb8e6, [-12, 2.5, 4], [0, 0, 0]);
+  makePanel(14, 10, 0xeed4a2, [12, 1.5, -3], [0, 0, 0]);
+  makePanel(16, 6, 0x566882, [0, -3.5, 12], [0, 1, 0]);
+  makePanel(20, 12, 0xd8e5f5, [0, 4.5, -13], [0, 0, 0]);
 
   const rt = pmrem.fromScene(envScene, 0.04);
   pmrem.dispose();
@@ -47,6 +56,197 @@ function createNebulaTexture(innerHex, midHex) {
   return tex;
 }
 
+function createNebulaSkyDome() {
+  const geo = new THREE.SphereGeometry(85, 32, 24);
+  const mat = new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    depthWrite: false,
+    uniforms: {
+      uTime: { value: 0 }
+    },
+    vertexShader: `
+      varying vec3 vDir;
+      void main() {
+        vDir = normalize(position);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform float uTime;
+      varying vec3 vDir;
+
+      float hash(vec3 p) {
+        p = fract(p * 0.3183099 + 0.1);
+        p *= 17.0;
+        return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+      }
+
+      float noise(vec3 x) {
+        vec3 i = floor(x);
+        vec3 f = fract(x);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(
+          mix(mix(hash(i + vec3(0,0,0)), hash(i + vec3(1,0,0)), f.x),
+              mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
+          mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x),
+              mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z
+        );
+      }
+
+      float fbm(vec3 p) {
+        float v = 0.0;
+        float a = 0.5;
+        for (int i = 0; i < 4; i++) {
+          v += a * noise(p);
+          p *= 2.03;
+          a *= 0.5;
+        }
+        return v;
+      }
+
+      void main() {
+        vec3 d = normalize(vDir);
+        float n1 = fbm(d * 2.6 + vec3(uTime * 0.008, 0.0, -uTime * 0.006));
+        float n2 = fbm(d * 4.8 + vec3(-0.4, uTime * 0.005, 0.7));
+        float band = exp(-pow(d.y * 2.1 + d.x * 0.35, 2.0));
+
+        vec3 base = vec3(0.018, 0.025, 0.038);
+        vec3 steel = vec3(0.075, 0.125, 0.195);
+        vec3 gold = vec3(0.22, 0.175, 0.115);
+
+        vec3 col = base;
+        col += steel * smoothstep(0.32, 0.85, n1) * (0.45 + 0.55 * band);
+        col += gold * smoothstep(0.56, 0.92, n2) * band * 0.42;
+
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `
+  });
+  return { mesh: new THREE.Mesh(geo, mat), mat };
+}
+
+function buildShaderStarfield(count, minR, maxR, baseSize) {
+  const positions = new Float32Array(count * 3);
+  const colors = new Float32Array(count * 3);
+  const sizes = new Float32Array(count);
+  const phases = new Float32Array(count);
+
+  const palette = [
+    new THREE.Color(0xf6f8fc),
+    new THREE.Color(0xaed0f5),
+    new THREE.Color(0xf0d8a8),
+    new THREE.Color(0x8fa7c4)
+  ];
+
+  for (let i = 0; i < count; i++) {
+    const u = Math.random();
+    const v = Math.random();
+    const theta = u * Math.PI * 2;
+    const phi = Math.acos(2 * v - 1);
+    const r = minR + Math.random() * (maxR - minR);
+
+    positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+    positions[i * 3 + 1] = r * Math.cos(phi) * 0.78;
+    positions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta) - 5;
+
+    const col = palette[Math.floor(Math.random() * palette.length)];
+    colors[i * 3] = col.r;
+    colors[i * 3 + 1] = col.g;
+    colors[i * 3 + 2] = col.b;
+
+    sizes[i] = baseSize * (0.65 + Math.pow(Math.random(), 2.2) * 1.9);
+    phases[i] = Math.random() * Math.PI * 2;
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geo.setAttribute('aColor', new THREE.BufferAttribute(colors, 3));
+  geo.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
+  geo.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
+
+  const mat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    uniforms: {
+      uTime: { value: 0 },
+      uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
+      uOpacity: { value: 0.92 }
+    },
+    vertexShader: `
+      attribute vec3 aColor;
+      attribute float aSize;
+      attribute float aPhase;
+      uniform float uTime;
+      uniform float uPixelRatio;
+      varying vec3 vColor;
+      varying float vTwinkle;
+      void main() {
+        vColor = aColor;
+        vTwinkle = 0.62 + 0.38 * sin(uTime * 1.85 + aPhase * 3.0);
+        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+        gl_PointSize = clamp(aSize * uPixelRatio * (220.0 / max(2.0, -mvPos.z)), 1.5, 18.0);
+        gl_Position = projectionMatrix * mvPos;
+      }
+    `,
+    fragmentShader: `
+      uniform float uOpacity;
+      varying vec3 vColor;
+      varying float vTwinkle;
+      void main() {
+        vec2 uv = gl_PointCoord - vec2(0.5);
+        float d = length(uv);
+        if (d > 0.5) discard;
+        float core = exp(-d * d * 26.0);
+        float halo = exp(-d * d * 7.0) * 0.48;
+        float alpha = (core + halo) * vTwinkle * uOpacity;
+        gl_FragColor = vec4(vColor * (1.0 + core * 0.5), alpha);
+      }
+    `
+  });
+
+  return { points: new THREE.Points(geo, mat), mat };
+}
+
+function buildWarpStreaks(count = 160) {
+  const positions = new Float32Array(count * 6);
+  const colors = new Float32Array(count * 6);
+  const seeds = [];
+
+  for (let i = 0; i < count; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const radius = 3.6 + Math.random() * 19;
+    const z = (Math.random() - 0.5) * 60 - 12;
+    const speed = 8 + Math.random() * 18;
+    const isGold = i % 5 === 0;
+    const col = new THREE.Color(isGold ? 0xd9c5a0 : 0xaad0f5);
+    seeds.push({ angle, radius, z, speed });
+
+    const b = i * 6;
+    colors[b] = col.r * 0.15;
+    colors[b + 1] = col.g * 0.15;
+    colors[b + 2] = col.b * 0.15;
+    colors[b + 3] = col.r;
+    colors[b + 4] = col.g;
+    colors[b + 5] = col.b;
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+  const mat = new THREE.LineBasicMaterial({
+    vertexColors: true,
+    transparent: true,
+    opacity: 0,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  });
+
+  const lines = new THREE.LineSegments(geo, mat);
+  return { lines, mat, posAttr: geo.attributes.position, seeds };
+}
+
 function createExtrudedShapeMesh(shape, depth, bevelSize, material) {
   const geo = new THREE.ExtrudeGeometry(shape, {
     depth,
@@ -60,44 +260,112 @@ function createExtrudedShapeMesh(shape, depth, bevelSize, material) {
   return new THREE.Mesh(geo, material);
 }
 
-function buildStarfieldLayer(count, minR, maxR, size, opacity) {
-  const positions = new Float32Array(count * 3);
-  const colors = new Float32Array(count * 3);
-  const palette = [
-    new THREE.Color(0xf4f6f9),
-    new THREE.Color(0xb8d4f0),
-    new THREE.Color(0xe8d5b0),
-    new THREE.Color(0x98a8bd)
-  ];
-
-  for (let i = 0; i < count; i++) {
-    const u = Math.random();
-    const v = Math.random();
-    const theta = u * Math.PI * 2;
-    const phi = Math.acos(2 * v - 1);
-    const r = minR + Math.random() * (maxR - minR);
-    positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
-    positions[i * 3 + 1] = r * Math.cos(phi) * 0.72;
-    positions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta) - 6;
-
-    const col = palette[Math.floor(Math.random() * palette.length)];
-    colors[i * 3] = col.r;
-    colors[i * 3 + 1] = col.g;
-    colors[i * 3 + 2] = col.b;
-  }
-
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-  const mat = new THREE.PointsMaterial({
-    size,
-    vertexColors: true,
-    transparent: true,
-    opacity,
-    depthWrite: false,
-    sizeAttenuation: true
+function tagPartGroup(group, partKey, partLabel, partDetail) {
+  group.traverse((obj) => {
+    if (obj.isMesh || obj.isInstancedMesh) {
+      obj.userData = { partKey, partLabel, partDetail };
+    }
   });
-  return new THREE.Points(geo, mat);
+}
+
+function createAccretionHaloMaterial() {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending,
+    uniforms: {
+      uTime: { value: 0 },
+      uPulse: { value: 0 },
+      uOpacity: { value: 0.34 }
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform float uTime;
+      uniform float uPulse;
+      uniform float uOpacity;
+      varying vec2 vUv;
+      void main() {
+        vec2 p = vUv * 2.0 - 1.0;
+        float r = length(p);
+        float a = atan(p.y, p.x);
+        float ring = smoothstep(0.78, 0.82, r) * (1.0 - smoothstep(0.92, 0.99, r));
+        float scan = 0.45 + 0.55 * sin(r * 48.0 - uTime * 3.2);
+        float sweep = 0.5 + 0.5 * sin(a * 3.0 - uTime * 1.4);
+        vec3 col = mix(vec3(0.55, 0.78, 0.96), vec3(0.88, 0.78, 0.58), sweep);
+        float alpha = ring * (0.35 + 0.65 * scan) * (0.55 + 0.45 * sweep) * (uOpacity + uPulse * 0.42);
+        gl_FragColor = vec4(col * (1.1 + uPulse * 0.8), clamp(alpha, 0.0, 0.9));
+      }
+    `
+  });
+}
+
+function createConduitMaterial(colorHex = 0xd9c5a0, speed = 1.6) {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    uniforms: {
+      uTime: { value: 0 },
+      uColor: { value: new THREE.Color(colorHex) },
+      uSpeed: { value: speed },
+      uPulse: { value: 0 }
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform float uTime;
+      uniform vec3 uColor;
+      uniform float uSpeed;
+      uniform float uPulse;
+      varying vec2 vUv;
+      void main() {
+        float packet = pow(max(0.0, sin((vUv.x * 6.28318 * 2.0) - uTime * uSpeed * 2.5)), 8.0);
+        float base = 0.18;
+        float alpha = clamp(base + packet * 0.82 + uPulse * 0.35, 0.0, 1.0);
+        gl_FragColor = vec4(uColor * (1.0 + packet * 1.3 + uPulse * 0.8), alpha);
+      }
+    `
+  });
+}
+
+function buildMiniProbe(accentHex = 0xd9c5a0) {
+  const g = new THREE.Group();
+  const bodyMat = new THREE.MeshPhysicalMaterial({ color: 0xdfe7f2, metalness: 0.92, roughness: 0.18, clearcoat: 0.7 });
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x1d2532, metalness: 0.85, roughness: 0.28 });
+  const glowMat = new THREE.MeshBasicMaterial({ color: accentHex });
+
+  const pod = new THREE.Mesh(new THREE.OctahedronGeometry(0.14, 1), bodyMat);
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.018, 8, 24), darkMat);
+  collar.rotation.x = Math.PI / 2;
+  const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 10), glowMat);
+  beacon.position.y = 0.16;
+  const antenna = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.012, 0.28, 6), bodyMat);
+  antenna.position.y = 0.08;
+
+  const wingGeo = new THREE.BoxGeometry(0.28, 0.015, 0.11);
+  const wingL = new THREE.Mesh(wingGeo, darkMat);
+  wingL.position.x = -0.24;
+  const wingR = wingL.clone();
+  wingR.position.x = 0.24;
+  const trimL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.02, 0.018), glowMat);
+  trimL.position.set(-0.24, 0, 0);
+  const trimR = trimL.clone();
+  trimR.position.x = 0.24;
+
+  g.add(pod, collar, beacon, antenna, wingL, wingR, trimL, trimR);
+  return g;
 }
 
 function buildDx4Sculpture() {
@@ -106,9 +374,9 @@ function buildDx4Sculpture() {
   const primaryMat = new THREE.MeshPhysicalMaterial({
     color: 0xdce2ea,
     metalness: 0.92,
-    roughness: 0.2,
-    clearcoat: 0.7,
-    clearcoatRoughness: 0.18,
+    roughness: 0.18,
+    clearcoat: 0.78,
+    clearcoatRoughness: 0.15,
     emissive: 0x000000,
     emissiveIntensity: 0
   });
@@ -116,68 +384,119 @@ function buildDx4Sculpture() {
   const accentMat = new THREE.MeshPhysicalMaterial({
     color: 0xc8d2df,
     metalness: 0.9,
-    roughness: 0.25,
-    clearcoat: 0.55,
-    clearcoatRoughness: 0.22,
+    roughness: 0.24,
+    clearcoat: 0.6,
+    clearcoatRoughness: 0.2,
     emissive: 0x000000,
     emissiveIntensity: 0
   });
 
   const discMat = new THREE.MeshPhysicalMaterial({
-    color: 0x0f131b,
-    metalness: 0.4,
-    roughness: 0.34,
+    color: 0x0d121a,
+    metalness: 0.48,
+    roughness: 0.3,
     transparent: true,
-    opacity: 0.72,
-    clearcoat: 0.85,
-    clearcoatRoughness: 0.16
+    opacity: 0.78,
+    clearcoat: 0.9,
+    clearcoatRoughness: 0.12
+  });
+
+  const fiberMat = new THREE.MeshBasicMaterial({
+    color: 0xaed4f5,
+    transparent: true,
+    opacity: 0.78
+  });
+
+  const goldFiberMat = new THREE.MeshBasicMaterial({
+    color: 0xd9c5a0,
+    transparent: true,
+    opacity: 0.85
   });
 
   const orbitalMat = new THREE.MeshBasicMaterial({
     color: 0xbac7d6,
     transparent: true,
-    opacity: 0.36
+    opacity: 0.38
   });
 
   const warmOrbitalMat = new THREE.MeshBasicMaterial({
     color: 0xd9c5a0,
     transparent: true,
-    opacity: 0.34
+    opacity: 0.38
   });
 
-  // 1. Frosted obsidian backing disc
+  // 1. Frosted Obsidian Backing Disc
   const backingGroup = new THREE.Group();
   const backingDisc = new THREE.Mesh(
-    new THREE.CylinderGeometry(1.76, 1.76, 0.07, 64),
+    new THREE.CylinderGeometry(1.76, 1.76, 0.08, 64),
     discMat
   );
   backingDisc.rotation.x = Math.PI / 2;
   backingGroup.add(backingDisc);
+  tagPartGroup(backingGroup, 'backing', 'Obsidian Backing Plate', 'Frosted dark disc anchoring the layered DX4GREY monogram.');
   root.add(backingGroup);
 
-  // 2. Outer Ring (layer: 'ring')
+  // 3. Outer Ring + 24 Hex Micro-Bolts + 72 Radial Vernier Ticks (layer: 'ring')
   const ringGroup = new THREE.Group();
   const outerRingMat = primaryMat.clone();
-  const outerRing = new THREE.Mesh(new THREE.TorusGeometry(1.88, 0.14, 28, 96), outerRingMat);
+  const outerRing = new THREE.Mesh(new THREE.TorusGeometry(1.88, 0.145, 28, 96), outerRingMat);
   ringGroup.add(outerRing);
 
   const innerTrimMat = accentMat.clone();
-  const innerTrim = new THREE.Mesh(new THREE.TorusGeometry(1.71, 0.024, 16, 96), innerTrimMat);
-  innerTrim.position.z = 0.085;
-  ringGroup.add(innerTrim);
+  const innerTrim = new THREE.Mesh(new THREE.TorusGeometry(1.71, 0.026, 16, 96), innerTrimMat);
+  innerTrim.position.z = 0.09;
   const innerTrimBack = innerTrim.clone();
-  innerTrimBack.position.z = -0.085;
-  ringGroup.add(innerTrimBack);
+  innerTrimBack.position.z = -0.09;
+  const fiberChannel = new THREE.Mesh(new THREE.TorusGeometry(1.88, 0.018, 10, 96), fiberMat);
+  fiberChannel.position.z = 0.138;
+  const fiberChannelBack = fiberChannel.clone();
+  fiberChannelBack.position.z = -0.138;
+  ringGroup.add(innerTrim, innerTrimBack, fiberChannel, fiberChannelBack);
+
+  // 24 InstancedMesh Hex Bolts
+  const boltCount = 24;
+  const boltGeo = new THREE.CylinderGeometry(0.036, 0.036, 0.34, 6);
+  boltGeo.rotateX(Math.PI / 2);
+  const boltMat = new THREE.MeshStandardMaterial({ color: 0xd9c5a0, metalness: 0.94, roughness: 0.22 });
+  const bolts = new THREE.InstancedMesh(boltGeo, boltMat, boltCount);
+  const dObj = new THREE.Object3D();
+  for (let i = 0; i < boltCount; i++) {
+    const a = (i / boltCount) * Math.PI * 2;
+    dObj.position.set(Math.cos(a) * 1.88, Math.sin(a) * 1.88, 0);
+    dObj.rotation.set(0, 0, a);
+    dObj.updateMatrix();
+    bolts.setMatrixAt(i, dObj.matrix);
+  }
+  ringGroup.add(bolts);
+
+  // 72 InstancedMesh Radial Vernier Compass Ticks
+  const tickCount = 72;
+  const tickGeo = new THREE.BoxGeometry(0.07, 0.012, 0.02);
+  const tickMat = new THREE.MeshBasicMaterial({ color: 0xc5d6e6, transparent: true, opacity: 0.72 });
+  const ticks = new THREE.InstancedMesh(tickGeo, tickMat, tickCount);
+  for (let i = 0; i < tickCount; i++) {
+    const a = (i / tickCount) * Math.PI * 2;
+    const isMajor = i % 6 === 0;
+    const r = isMajor ? 2.1 : 2.08;
+    dObj.position.set(Math.cos(a) * r, Math.sin(a) * r, 0.02);
+    dObj.rotation.set(0, 0, a);
+    dObj.scale.set(isMajor ? 1.8 : 0.85, isMajor ? 1.5 : 1.0, 1);
+    dObj.updateMatrix();
+    ticks.setMatrixAt(i, dObj.matrix);
+  }
+  ringGroup.add(ticks);
+
+  tagPartGroup(ringGroup, 'ring', 'Outer Ring & Vernier Bezel', 'Precision titanium boundary carrying 24 hex micro-bolts and 72 compass ticks.');
   root.add(ringGroup);
 
-  // 3. Central X beams (layer: 'x')
+  // 4. Central X Beams with recessed fiber strips (layer: 'x')
   const xGroup = new THREE.Group();
   const xMat = primaryMat.clone();
   const makeBar = (len, thick, depth) => {
     const s = new THREE.Shape();
     const hw = len / 2;
     const hh = thick / 2;
-    const c = 0.025;
+    const c = 0.028;
     s.moveTo(-hw + c, -hh);
     s.lineTo(hw - c, -hh);
     s.lineTo(hw, -hh + c);
@@ -190,14 +509,23 @@ function buildDx4Sculpture() {
     return createExtrudedShapeMesh(s, depth, 0.022, xMat);
   };
 
-  const beamA = makeBar(3.15, 0.3, 0.2);
+  const beamA = makeBar(3.15, 0.3, 0.22);
   beamA.rotation.z = Math.PI / 4;
-  const beamB = makeBar(3.15, 0.3, 0.2);
+  const beamB = makeBar(3.15, 0.3, 0.22);
   beamB.rotation.z = -Math.PI / 4;
-  xGroup.add(beamA, beamB);
+
+  const stripGeo = new THREE.BoxGeometry(2.68, 0.024, 0.02);
+  const stripA = new THREE.Mesh(stripGeo, goldFiberMat);
+  stripA.rotation.z = Math.PI / 4;
+  stripA.position.z = 0.14;
+  const stripB = stripA.clone();
+  stripB.rotation.z = -Math.PI / 4;
+
+  xGroup.add(beamA, beamB, stripA, stripB);
+  tagPartGroup(xGroup, 'x', 'Central X Intersection', 'Primary structural axis where software architecture meets silicon hardware.');
   root.add(xGroup);
 
-  // 4. Integrated D & 4 (layer: 'd4')
+  // 5. Integrated D & 4 (layer: 'd4')
   const d4Group = new THREE.Group();
   const d4Mat = accentMat.clone();
 
@@ -233,9 +561,10 @@ function buildDx4Sculpture() {
   fDiag.position.set(1.06, 0.21, 0);
   fDiag.rotation.z = 0.72;
   d4Group.add(fStem, fCross, fDiag);
+  tagPartGroup(d4Group, 'd4', 'Integrated D & 4 Glyphs', 'Identity and lived experience locked directly inside the monogram frame.');
   root.add(d4Group);
 
-  // 5. Top & Bottom Chevrons (layer: 'chevrons')
+  // 6. Top & Bottom Chevrons (layer: 'chevrons')
   const chevronsGroup = new THREE.Group();
   const chevMat = accentMat.clone();
   const makeChevron = (dir) => {
@@ -255,49 +584,81 @@ function buildDx4Sculpture() {
   chevTop.traverse((o) => { if (o.isMesh) o.material = chevMat; });
   chevBot.traverse((o) => { if (o.isMesh) o.material = chevMat; });
   chevronsGroup.add(chevTop, chevBot);
+  tagPartGroup(chevronsGroup, 'chevrons', 'Directional Chevrons', 'Bidirectional flow linking kernel and userspace, transmit and receive.');
   root.add(chevronsGroup);
 
-  // 6. Orbital Rings + Delicate Celestial Meridian Cage
+  // 7. Dual Articulated Gyroscopic Gimbal Rings + Orbital Data Conduits (layer: 'orbitals')
   const orbitalGroup = new THREE.Group();
-  const ringA = new THREE.Mesh(new THREE.TorusGeometry(2.65, 0.014, 8, 128), orbitalMat);
+  const ringA = new THREE.Mesh(new THREE.TorusGeometry(2.68, 0.022, 10, 128), orbitalMat);
   ringA.rotation.x = Math.PI * 0.38;
   ringA.rotation.y = Math.PI * 0.12;
-  const ringB = new THREE.Mesh(new THREE.TorusGeometry(3.15, 0.011, 8, 128), warmOrbitalMat);
+  const podA1 = new THREE.Mesh(new THREE.SphereGeometry(0.068, 12, 12), fiberMat);
+  podA1.position.set(2.68, 0, 0);
+  const podA2 = podA1.clone();
+  podA2.position.set(-2.68, 0, 0);
+  ringA.add(podA1, podA2);
+
+  const ringB = new THREE.Mesh(new THREE.TorusGeometry(3.16, 0.018, 10, 128), warmOrbitalMat);
   ringB.rotation.x = -Math.PI * 0.32;
   ringB.rotation.y = -Math.PI * 0.22;
+  const podB1 = new THREE.Mesh(new THREE.SphereGeometry(0.065, 12, 12), goldFiberMat);
+  podB1.position.set(0, 3.16, 0);
+  const podB2 = podB1.clone();
+  podB2.position.set(0, -3.16, 0);
+  ringB.add(podB1, podB2);
+
+  // 2 curved energy/data conduit tubes
+  const conduitMatA = createConduitMaterial(0x8ec5f0, 1.8);
+  const conduitMatB = createConduitMaterial(0xd9c5a0, 1.4);
+  const makeConduitCurve = (rad, tilt) => {
+    const pts = [];
+    for (let i = 0; i <= 40; i++) {
+      const a = (i / 40) * Math.PI * 2;
+      pts.push(new THREE.Vector3(Math.cos(a) * rad, Math.sin(a * 2) * tilt, Math.sin(a) * rad));
+    }
+    return new THREE.CatmullRomCurve3(pts, true);
+  };
+  const conduitA = new THREE.Mesh(new THREE.TubeGeometry(makeConduitCurve(2.42, 0.72), 96, 0.016, 8, true), conduitMatA);
+  const conduitB = new THREE.Mesh(new THREE.TubeGeometry(makeConduitCurve(2.92, -0.58), 96, 0.014, 8, true), conduitMatB);
+  conduitB.rotation.y = Math.PI * 0.5;
 
   const meridianCage = new THREE.Mesh(
-    new THREE.IcosahedronGeometry(3.6, 2),
+    new THREE.IcosahedronGeometry(3.62, 2),
     new THREE.MeshBasicMaterial({
       color: 0x99b3d0,
       wireframe: true,
       transparent: true,
-      opacity: 0.075
+      opacity: 0.065
     })
   );
 
-  orbitalGroup.add(ringA, ringB, meridianCage);
+  const coreHaloMat = createAccretionHaloMaterial();
+  const coreHalo = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 5.6), coreHaloMat);
+  coreHalo.position.z = -0.04;
+
+  orbitalGroup.add(ringA, ringB, conduitA, conduitB, meridianCage, coreHalo);
+  tagPartGroup(orbitalGroup, 'orbitals', 'Gyro Gimbals & Data Conduits', 'Articulated orbital rings carrying animated pulse telemetry conduits.');
   root.add(orbitalGroup);
 
-  // 7. Keplerian Titanium Ring Belt (InstancedMesh, 220 shards)
-  const shardCount = 220;
+  // 8. Upgraded Keplerian Titanium Ring Belt (320 mixed shards + motes)
+  const shardCount = 320;
   const shardGeo = new THREE.OctahedronGeometry(0.052, 0);
   const shardMat = new THREE.MeshStandardMaterial({
-    color: 0xd0dce8,
+    color: 0xd2deea,
     metalness: 0.88,
-    roughness: 0.25,
-    emissive: 0x1a2433,
-    emissiveIntensity: 0.35
+    roughness: 0.24,
+    emissive: 0x1e2c40,
+    emissiveIntensity: 0.42
   });
   const ringBelt = new THREE.InstancedMesh(shardGeo, shardMat, shardCount);
   const shardData = [];
   for (let i = 0; i < shardCount; i++) {
     shardData.push({
       angle: Math.random() * Math.PI * 2,
-      radius: 2.75 + Math.random() * 1.15,
-      yOff: (Math.random() - 0.5) * 0.34,
-      speed: 0.14 + Math.random() * 0.22,
-      scale: 0.45 + Math.random() * 1.25,
+      radius: 2.65 + Math.random() * 1.45,
+      yOff: (Math.random() - 0.5) * 0.42,
+      speed: 0.12 + Math.random() * 0.24,
+      scale: 0.35 + Math.pow(Math.random(), 1.6) * 1.45,
       spin: Math.random() * Math.PI * 2
     });
   }
@@ -307,30 +668,21 @@ function buildDx4Sculpture() {
   beltGroup.add(ringBelt);
   root.add(beltGroup);
 
-  // 8. 3 Orbiting Geometric Satellites
+  // 9. 3 Sleek Miniature Orbital Tech Probes
   const satGroup = new THREE.Group();
-  const sat1 = new THREE.Mesh(
-    new THREE.IcosahedronGeometry(0.19, 0),
-    new THREE.MeshPhysicalMaterial({ color: 0xe2e8f0, metalness: 0.92, roughness: 0.18, clearcoat: 0.8 })
-  );
-  const sat2 = new THREE.Mesh(
-    new THREE.OctahedronGeometry(0.22, 0),
-    new THREE.MeshBasicMaterial({ color: 0xd9c5a0, wireframe: true, transparent: true, opacity: 0.88 })
-  );
-  const sat3 = new THREE.Mesh(
-    new THREE.TorusKnotGeometry(0.13, 0.036, 48, 8),
-    new THREE.MeshPhysicalMaterial({ color: 0xaec4dc, metalness: 0.9, roughness: 0.22 })
-  );
+  const sat1 = buildMiniProbe(0x8ec5f0);
+  const sat2 = buildMiniProbe(0xd9c5a0);
+  const sat3 = buildMiniProbe(0xc5d6e6);
   satGroup.add(sat1, sat2, sat3);
   root.add(satGroup);
 
   // Layer registry for explode & per-part highlight
   const partMap = {
-    ring: { group: ringGroup, mats: [outerRingMat, innerTrimMat], baseZ: 0, explodeZ: -1.2 },
-    x: { group: xGroup, mats: [xMat], baseZ: 0, explodeZ: 0.45 },
-    d4: { group: d4Group, mats: [d4Mat], baseZ: 0, explodeZ: 1.55 },
-    chevrons: { group: chevronsGroup, mats: [chevMat], baseZ: 0, explodeZ: 2.38 },
-    backing: { group: backingGroup, mats: [discMat], baseZ: -0.22, explodeZ: -2.1 },
+    ring: { group: ringGroup, mats: [outerRingMat, innerTrimMat], baseZ: 0, explodeZ: -1.18 },
+    x: { group: xGroup, mats: [xMat], baseZ: 0, explodeZ: 0.35 },
+    d4: { group: d4Group, mats: [d4Mat], baseZ: 0, explodeZ: 1.62 },
+    chevrons: { group: chevronsGroup, mats: [chevMat], baseZ: 0, explodeZ: 2.42 },
+    backing: { group: backingGroup, mats: [discMat], baseZ: -0.24, explodeZ: -2.18 },
     orbitals: { group: orbitalGroup, mats: [], baseZ: 0, explodeZ: 0 }
   };
 
@@ -340,30 +692,30 @@ function buildDx4Sculpture() {
     metalMats.forEach((m) => {
       m.wireframe = false;
       if (mode === 'obsidian') {
-        m.color.setHex(0x1f2530);
+        m.color.setHex(0x1e2530);
         m.metalness = 0.88;
         m.roughness = 0.14;
         m.clearcoat = 1.0;
         m.clearcoatRoughness = 0.08;
       } else if (mode === 'wireframe') {
-        m.color.setHex(0xd4e0ee);
+        m.color.setHex(0xd4e2f2);
         m.metalness = 0.45;
         m.roughness = 0.35;
         m.wireframe = true;
       } else {
         m.color.setHex(m === outerRingMat || m === xMat ? 0xdce2ea : 0xc5d0de);
         m.metalness = 0.92;
-        m.roughness = 0.2;
-        m.clearcoat = 0.7;
-        m.clearcoatRoughness = 0.18;
+        m.roughness = 0.18;
+        m.clearcoat = 0.78;
+        m.clearcoatRoughness = 0.15;
       }
       m.needsUpdate = true;
     });
     discMat.visible = mode !== 'wireframe';
     backingDisc.visible = mode !== 'wireframe';
-    orbitalMat.opacity = mode === 'wireframe' ? 0.56 : 0.36;
-    warmOrbitalMat.opacity = mode === 'wireframe' ? 0.52 : 0.32;
-    meridianCage.material.opacity = mode === 'wireframe' ? 0.16 : 0.075;
+    orbitalMat.opacity = mode === 'wireframe' ? 0.62 : 0.38;
+    warmOrbitalMat.opacity = mode === 'wireframe' ? 0.56 : 0.38;
+    meridianCage.material.opacity = mode === 'wireframe' ? 0.16 : 0.065;
     shardMat.wireframe = mode === 'wireframe';
   };
 
@@ -374,6 +726,12 @@ function buildDx4Sculpture() {
     partMap,
     ringA,
     ringB,
+    conduitA,
+    conduitB,
+    conduitMatA,
+    conduitMatB,
+    coreHalo,
+    coreHaloMat,
     meridianCage,
     ringBelt,
     beltGroup,
@@ -383,47 +741,106 @@ function buildDx4Sculpture() {
   };
 }
 
-function buildSignalWave() {
-  const segX = 72;
-  const segZ = 40;
-  const width = 30;
-  const depth = 16;
-  const geo = new THREE.PlaneGeometry(width, depth, segX, segZ);
+function buildGpuSignalWave() {
+  const geo = new THREE.PlaneGeometry(36, 20, 110, 64);
   geo.rotateX(-Math.PI / 2);
 
-  const posAttr = geo.attributes.position;
-  const baseCoords = new Float32Array(posAttr.count * 2);
-  for (let i = 0; i < posAttr.count; i++) {
-    baseCoords[i * 2] = posAttr.getX(i);
-    baseCoords[i * 2 + 1] = posAttr.getZ(i);
-  }
-
-  const wireMat = new THREE.MeshBasicMaterial({
-    color: 0x6f849e,
-    wireframe: true,
+  const mat = new THREE.ShaderMaterial({
     transparent: true,
-    opacity: 0.14
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    uniforms: {
+      uTime: { value: 0 },
+      uFreq: { value: 1.0 },
+      uRippleAge: { value: 99 },
+      uRippleStrength: { value: 0 },
+      uOpacity: { value: 0.45 }
+    },
+    vertexShader: `
+      uniform float uTime;
+      uniform float uFreq;
+      uniform float uRippleAge;
+      uniform float uRippleStrength;
+      varying vec2 vLocalXZ;
+      varying float vElev;
+      void main() {
+        vec3 pos = position;
+        float x = pos.x;
+        float z = pos.z;
+        float wt = uTime * (0.7 + uFreq * 0.45);
+        float y =
+          sin(x * (0.34 * uFreq) + wt) * 0.48 +
+          cos(z * (0.42 * uFreq) - wt * 0.8) * 0.32 +
+          sin((x + z) * (0.24 * uFreq) + wt * 0.65) * 0.22;
+
+        // Subtle 2.4 GHz carrier ridges
+        float carrier = exp(-pow(sin(x * 0.52 + wt * 0.3), 2.0) * 6.0) * 0.34;
+        y += carrier;
+
+        if (uRippleStrength > 0.001) {
+          float d = length(vec2(x, z));
+          float ripR = uRippleAge * 8.2;
+          float env = exp(-pow(d - ripR, 2.0) * 0.34);
+          y += sin((d - ripR) * 3.4) * 1.25 * env * uRippleStrength;
+        }
+
+        pos.y = y;
+        vLocalXZ = vec2(x, z);
+        vElev = y;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform float uOpacity;
+      varying vec2 vLocalXZ;
+      varying float vElev;
+      void main() {
+        vec2 grid = abs(fract(vLocalXZ * 0.65 - 0.5) - 0.5) / max(fwidth(vLocalXZ * 0.65), vec2(0.002));
+        float line = 1.0 - min(min(grid.x, grid.y), 1.0);
+
+        float rad = length(vLocalXZ / vec2(17.5, 9.8));
+        float fade = 1.0 - smoothstep(0.45, 1.0, rad);
+
+        float normY = clamp((vElev + 0.8) / 2.0, 0.0, 1.0);
+        vec3 lowCol = vec3(0.18, 0.28, 0.42);
+        vec3 midCol = vec3(0.62, 0.78, 0.94);
+        vec3 peakCol = vec3(0.92, 0.81, 0.62);
+        vec3 col = mix(lowCol, midCol, smoothstep(0.0, 0.6, normY));
+        col = mix(col, peakCol, smoothstep(0.62, 1.0, normY));
+
+        float fill = 0.08 * normY;
+        float alpha = (line * (0.48 + normY * 0.52) + fill) * fade * uOpacity;
+        gl_FragColor = vec4(col * (0.85 + normY * 0.65), clamp(alpha, 0.0, 0.9));
+      }
+    `
   });
-  const wireMesh = new THREE.Mesh(geo, wireMat);
 
-  const pointsMat = new THREE.PointsMaterial({
-    color: 0xdce6f2,
-    size: 0.048,
+  const mesh = new THREE.Mesh(geo, mat);
+
+  // Subtle 48-bar 3D RF Spectrum Analyzer Horizon
+  const barCount = 48;
+  const barGeo = new THREE.BoxGeometry(0.28, 1.0, 0.28);
+  barGeo.translate(0, 0.5, 0);
+  const barMat = new THREE.MeshBasicMaterial({
+    color: 0xa6c8eb,
     transparent: true,
-    opacity: 0.55,
+    opacity: 0.22,
+    blending: THREE.AdditiveBlending,
     depthWrite: false
   });
-  const pointsMesh = new THREE.Points(geo, pointsMat);
+  const bars = new THREE.InstancedMesh(barGeo, barMat, barCount);
+  bars.position.set(0, -0.35, -7.2);
 
   const group = new THREE.Group();
-  group.add(wireMesh, pointsMesh);
+  group.add(mesh, bars);
   group.position.set(0, -3.5, -2.5);
 
-  return { group, geo, posAttr, baseCoords, wireMat, pointsMat };
+  return { group, mat, bars, barMat, barCount };
 }
 
 export function createSpatialWorld(canvas) {
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const isMobileScreen = () => window.innerWidth <= 640;
 
   const renderer = new THREE.WebGLRenderer({
     canvas,
@@ -432,15 +849,35 @@ export function createSpatialWorld(canvas) {
     powerPreference: 'high-performance'
   });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.2;
+  renderer.toneMappingExposure = 1.15;
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x06080c);
-  scene.fog = new THREE.FogExp2(0x06080c, 0.026);
+  scene.fog = new THREE.FogExp2(0x06080c, 0.022);
   scene.environment = buildStudioEnvironment(renderer);
 
-  const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 120);
+  const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 140);
   camera.position.set(0, 0.2, 9.2);
+
+  // Post-processing pipeline with graceful fallback
+  let composer = null;
+  let bloomPass = null;
+  let bloomEnabled = !reducedMotion;
+  try {
+    composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(window.innerWidth, window.innerHeight),
+      0.44,
+      0.52,
+      0.76
+    );
+    composer.addPass(bloomPass);
+    composer.addPass(new OutputPass());
+  } catch {
+    composer = null;
+    bloomPass = null;
+  }
 
   const getViewportTier = () => {
     const w = window.innerWidth;
@@ -456,6 +893,12 @@ export function createSpatialWorld(canvas) {
     return { dist, vHalf, hHalf };
   };
 
+  // Multi-layer custom GLSL anti-aliased starfield (1800 stars across 3 shells)
+  const starsNear = buildShaderStarfield(420, 11, 26, 0.48);
+  const starsMid = buildShaderStarfield(680, 26, 46, 0.42);
+  const starsFar = buildShaderStarfield(700, 46, 76, 0.38);
+  scene.add(starsNear.points, starsMid.points, starsFar.points);
+
   const updateCameraProjection = () => {
     const w = Math.max(1, window.innerWidth);
     const h = Math.max(1, window.innerHeight);
@@ -469,11 +912,127 @@ export function createSpatialWorld(canvas) {
       camera.fov = aspect > 2.0 ? 36 : 40;
     }
     camera.updateProjectionMatrix();
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+    const pr = Math.min(window.devicePixelRatio || 1, isMobileScreen() ? 1.5 : 2);
+    renderer.setPixelRatio(pr);
     renderer.setSize(w, h);
+    if (composer) {
+      composer.setPixelRatio(pr);
+      composer.setSize(w, h);
+    }
+    if (bloomPass) {
+      bloomPass.resolution.set(w, h);
+    }
+    starsNear.mat.uniforms.uPixelRatio.value = pr;
+    starsMid.mat.uniforms.uPixelRatio.value = pr;
+    starsFar.mat.uniforms.uPixelRatio.value = pr;
   };
   updateCameraProjection();
 
+  // Procedural deep-space nebula sky-dome
+  const skyDome = createNebulaSkyDome();
+  scene.add(skyDome.mesh);
+
+  // Soft deep-space nebula sprites
+  const nebulaTexBlue = createNebulaTexture('rgba(92, 138, 192, 0.22)', 'rgba(34, 54, 84, 0.08)');
+  const nebulaTexWarm = createNebulaTexture('rgba(217, 197, 160, 0.14)', 'rgba(72, 60, 44, 0.05)');
+  const nebulae = [
+    { pos: [-11, 5.5, -24], scale: 28, tex: nebulaTexBlue, drift: 0.14 },
+    { pos: [12, -3.5, -28], scale: 32, tex: nebulaTexWarm, drift: -0.11 },
+    { pos: [2, 8, -34], scale: 36, tex: nebulaTexBlue, drift: 0.08 },
+    { pos: [-9, -6, -30], scale: 26, tex: nebulaTexBlue, drift: -0.09 }
+  ].map((n) => {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: n.tex,
+      transparent: true,
+      opacity: 0.56,
+      depthWrite: false
+    }));
+    sp.position.set(n.pos[0], n.pos[1], n.pos[2]);
+    sp.scale.set(n.scale, n.scale * 0.75, 1);
+    scene.add(sp);
+    return { sprite: sp, baseX: n.pos[0], baseY: n.pos[1], drift: n.drift };
+  });
+
+  // Hyperspace warp streak system
+  const warpStreaks = buildWarpStreaks(160);
+  if (!reducedMotion) scene.add(warpStreaks.lines);
+
+  // Lighting
+  const keyLight = new THREE.DirectionalLight(0xf3f6fa, 1.55);
+  keyLight.position.set(5, 8, 9);
+  scene.add(keyLight);
+
+  const rimLight = new THREE.DirectionalLight(0xd9c5a0, 1.35);
+  rimLight.position.set(-8, 2.5, -5);
+  scene.add(rimLight);
+
+  const coolFill = new THREE.DirectionalLight(0x88aad0, 0.85);
+  coolFill.position.set(7, -4, -6);
+  scene.add(coolFill);
+
+  const pointerLight = new THREE.PointLight(0xdbe8f8, 2.2, 22, 1.4);
+  pointerLight.position.set(0, 1, 5);
+  scene.add(pointerLight);
+
+  // Main DX4 Sculpture
+  const sculpture = buildDx4Sculpture();
+  scene.add(sculpture.root);
+
+  // Studio hardware specimens container
+  const studioRoot = new THREE.Group();
+  studioRoot.visible = false;
+  const rfsuite = buildEsp32RfSuite();
+  const drone = buildDetailedMiniDrone();
+  const sumobot = buildDetailedSumobot();
+  rfsuite.root.visible = false;
+  drone.root.visible = false;
+  sumobot.root.visible = false;
+  studioRoot.add(rfsuite.root, drone.root, sumobot.root);
+  scene.add(studioRoot);
+
+  const studioModels = {
+    rfsuite,
+    drone,
+    sumobot
+  };
+
+  // Real-time 3D 6-Act Origin Film system
+  const storyFilm = createStoryFilmSystem(scene);
+  storyFilm.group.visible = false;
+
+  // Expanding 3D shockwave pool
+  const shockwaves = [];
+  const spawnShockwave = (color = 0xd9c5a0, originGroup = sculpture.root) => {
+    const mesh = new THREE.Mesh(
+      new THREE.TorusGeometry(1.85, 0.03, 12, 96),
+      new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9, depthWrite: false })
+    );
+    mesh.position.copy(originGroup.position);
+    mesh.rotation.copy(originGroup.rotation);
+    scene.add(mesh);
+    shockwaves.push({ mesh, age: 0, duration: 1.45 });
+  };
+
+  // Shooting comet streak
+  const cometGeo = new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(0, 0, 0),
+    new THREE.Vector3(-3.6, 0.95, 0)
+  ]);
+  const cometMat = new THREE.LineBasicMaterial({ color: 0xe6effa, transparent: true, opacity: 0 });
+  const comet = new THREE.Line(cometGeo, cometMat);
+  scene.add(comet);
+  let cometTimer = 2.8;
+  let cometActive = false;
+  let cometAge = 0;
+  const cometStart = new THREE.Vector3();
+  const cometDir = new THREE.Vector3();
+
+  // GPU-driven 2.4 GHz RF Signal Wave terrain + Analyzer Horizon
+  const wave = buildGpuSignalWave();
+  scene.add(wave.group);
+
+  // Stage anchors
   const heroStageEl = document.querySelector('.hero-stage');
   const studioStageEl = document.querySelector('.studio-stage');
   const getStageWorldPos = (el, targetZ, camZ) => {
@@ -492,99 +1051,21 @@ export function createSpatialWorld(canvas) {
     const y = ndcY * vHalf + 0.08;
     const stageWorldW = (rect.width / w) * hHalf * 2;
     const stageWorldH = (rect.height / h) * vHalf * 2;
-    const fitScale = THREE.MathUtils.clamp(Math.min(stageWorldW, stageWorldH) / 7.4, 0.36, 1.04);
+    const fitScale = THREE.MathUtils.clamp(Math.min(stageWorldW, stageWorldH) / 7.2, 0.36, 1.08);
     if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(fitScale)) return null;
     return { x, y, fitScale };
   };
-
-  // Studio + celestial accent lighting
-  const keyLight = new THREE.DirectionalLight(0xf3f6fa, 1.45);
-  keyLight.position.set(5, 8, 9);
-  scene.add(keyLight);
-
-  const rimLight = new THREE.DirectionalLight(0xd9c5a0, 1.25);
-  rimLight.position.set(-8, 2.5, -5);
-  scene.add(rimLight);
-
-  const coolFill = new THREE.DirectionalLight(0x88aad0, 0.75);
-  coolFill.position.set(7, -4, -6);
-  scene.add(coolFill);
-
-  const pointerLight = new THREE.PointLight(0xdbe8f8, 2.0, 20, 1.5);
-  pointerLight.position.set(0, 1, 5);
-  scene.add(pointerLight);
-
-  // Multi-layer deep-space starfield (3 depth shells = ~1150 stars)
-  const starsNear = buildStarfieldLayer(260, 10, 24, 0.068, 0.78);
-  const starsMid = buildStarfieldLayer(430, 24, 42, 0.055, 0.62);
-  const starsFar = buildStarfieldLayer(460, 42, 68, 0.048, 0.45);
-  scene.add(starsNear, starsMid, starsFar);
-
-  // Soft deep-space nebula clouds
-  const nebulaTexBlue = createNebulaTexture('rgba(96, 132, 178, 0.24)', 'rgba(38, 56, 84, 0.09)');
-  const nebulaTexWarm = createNebulaTexture('rgba(217, 197, 160, 0.16)', 'rgba(72, 62, 48, 0.06)');
-  const nebulae = [
-    { pos: [-11, 5.5, -24], scale: 28, tex: nebulaTexBlue, drift: 0.14 },
-    { pos: [12, -3.5, -28], scale: 32, tex: nebulaTexWarm, drift: -0.11 },
-    { pos: [2, 8, -34], scale: 36, tex: nebulaTexBlue, drift: 0.08 },
-    { pos: [-9, -6, -30], scale: 26, tex: nebulaTexBlue, drift: -0.09 }
-  ].map((n) => {
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: n.tex,
-      transparent: true,
-      opacity: 0.62,
-      depthWrite: false
-    }));
-    sp.position.set(n.pos[0], n.pos[1], n.pos[2]);
-    sp.scale.set(n.scale, n.scale * 0.75, 1);
-    scene.add(sp);
-    return { sprite: sp, baseX: n.pos[0], baseY: n.pos[1], drift: n.drift };
-  });
-
-  // Main sculptural Dx4 centerpiece + Keplerian belt + satellites
-  const sculpture = buildDx4Sculpture();
-  scene.add(sculpture.root);
-
-  // Real-time 3D 6-Act Origin Film system
-  const storyFilm = createStoryFilmSystem(scene);
-  storyFilm.group.visible = false;
-
-  // Expanding 3D shockwave pool
-  const shockwaves = [];
-  const spawnShockwave = (color = 0xd9c5a0) => {
-    const mesh = new THREE.Mesh(
-      new THREE.TorusGeometry(1.9, 0.028, 12, 96),
-      new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.85, depthWrite: false })
-    );
-    mesh.position.copy(sculpture.root.position);
-    mesh.rotation.copy(sculpture.root.rotation);
-    scene.add(mesh);
-    shockwaves.push({ mesh, age: 0, duration: 1.5 });
-  };
-
-  // Shooting comet streak
-  const cometGeo = new THREE.BufferGeometry().setFromPoints([
-    new THREE.Vector3(0, 0, 0),
-    new THREE.Vector3(-3.4, 0.9, 0)
-  ]);
-  const cometMat = new THREE.LineBasicMaterial({ color: 0xe6effa, transparent: true, opacity: 0 });
-  const comet = new THREE.Line(cometGeo, cometMat);
-  scene.add(comet);
-  let cometTimer = 2.8;
-  let cometActive = false;
-  let cometAge = 0;
-  let cometStart = new THREE.Vector3();
-  let cometDir = new THREE.Vector3();
-
-  // Flowing 3D RF Signal Wave Mesh
-  const wave = buildSignalWave();
-  scene.add(wave.group);
 
   // Interactive state
   let scrollProgress = 0;
   let lastScrollProgress = 0;
   let scrollVelocity = 0;
   let activeSection = 'hero';
+  let activeStudioModel = 'dx4';
+  let cameraPreset = 'orbit';
+  let zoomTarget = 1.0;
+  let zoomCurrent = 1.0;
+  let materialMode = 'titanium';
   let explodeTarget = 0;
   let explodeCurrent = 0;
   let waveFreqTarget = 1.0;
@@ -592,8 +1073,11 @@ export function createSpatialWorld(canvas) {
   let warpTarget = 1.0;
   let warpCurrent = 1.0;
   let highlightedPart = null;
+  let hoveredPart = null;
   let rippleAge = 99;
   let rippleStrength = 0;
+  let inspectCallback = null;
+  let lastInspectKey = '';
 
   // Real-time 3D Film playback state
   let filmActive = false;
@@ -615,10 +1099,61 @@ export function createSpatialWorld(canvas) {
   let velYaw = 0;
   let velPitch = 0;
 
+  // Raycaster for Studio inspection
+  const raycaster = new THREE.Raycaster();
+  const ndcPointer = new THREE.Vector2();
+
+  const updateInspection = (clientX, clientY) => {
+    if (!inspectCallback || activeSection !== 'studio' || dragActive || filmActive || !studioStageEl) {
+      if (hoveredPart !== null || lastInspectKey !== '') {
+        hoveredPart = null;
+        lastInspectKey = '';
+        if (inspectCallback) inspectCallback(null);
+      }
+      return;
+    }
+
+    const rect = studioStageEl.getBoundingClientRect();
+    if (clientX < rect.left || clientX > rect.right || clientY < rect.top || clientY > rect.bottom) {
+      if (hoveredPart !== null || lastInspectKey !== '') {
+        hoveredPart = null;
+        lastInspectKey = '';
+        inspectCallback(null);
+      }
+      return;
+    }
+
+    ndcPointer.x = (clientX / Math.max(1, window.innerWidth)) * 2 - 1;
+    ndcPointer.y = -(clientY / Math.max(1, window.innerHeight)) * 2 + 1;
+    raycaster.setFromCamera(ndcPointer, camera);
+
+    const targetObj = activeStudioModel === 'dx4'
+      ? sculpture.root
+      : studioModels[activeStudioModel]?.root;
+    if (!targetObj) return;
+
+    const hits = raycaster.intersectObject(targetObj, true);
+    const hit = hits.find((h) => h.object?.userData?.partLabel);
+    if (hit) {
+      const { partKey, partLabel, partDetail } = hit.object.userData;
+      hoveredPart = activeStudioModel === 'dx4' ? (partKey || null) : null;
+      const key = `${activeStudioModel}:${partKey}:${partLabel}`;
+      if (key !== lastInspectKey) {
+        lastInspectKey = key;
+        inspectCallback({ label: partLabel, detail: partDetail || '' });
+      }
+    } else if (hoveredPart !== null || lastInspectKey !== '') {
+      hoveredPart = null;
+      lastInspectKey = '';
+      inspectCallback(null);
+    }
+  };
+
   const onPointerMove = (e) => {
     if (e.pointerType !== 'touch') {
       pointerX = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
       pointerY = -(e.clientY / Math.max(1, window.innerHeight)) * 2 + 1;
+      updateInspection(e.clientX, e.clientY);
     }
 
     if (dragActive) {
@@ -629,13 +1164,13 @@ export function createSpatialWorld(canvas) {
       velYaw = dx * 0.0095;
       velPitch = dy * 0.0075;
       spinYaw += velYaw;
-      spinPitch = Math.max(-0.95, Math.min(0.95, spinPitch + velPitch));
+      spinPitch = Math.max(-1.05, Math.min(1.05, spinPitch + velPitch));
     }
   };
 
   const canStartDrag = (target) => {
     if (!target) return false;
-    if (target.closest('button, a, input, textarea, select, .glass-card, .project-card, .studio-dock, .site-nav, .modal-dialog, .mobile-nav, .cert-showcase')) {
+    if (target.closest('button, a, input, textarea, select, .glass-card, .project-card, .studio-dock, .studio-toolbar, .site-nav, .modal-dialog, .mobile-nav, .cert-showcase')) {
       return false;
     }
     return true;
@@ -658,17 +1193,24 @@ export function createSpatialWorld(canvas) {
     updateCameraProjection();
   };
 
+  let lastNow = performance.now();
+  const onVisibilityChange = () => {
+    if (!document.hidden) {
+      lastNow = performance.now();
+    }
+  };
+
   window.addEventListener('pointermove', onPointerMove, { passive: true });
   window.addEventListener('pointerdown', onPointerDown, { passive: true });
   window.addEventListener('pointerup', onPointerUp, { passive: true });
   window.addEventListener('pointercancel', onPointerUp, { passive: true });
   window.addEventListener('resize', onResize, { passive: true });
   window.addEventListener('orientationchange', onResize, { passive: true });
+  document.addEventListener('visibilitychange', onVisibilityChange);
   if (window.visualViewport) {
     window.visualViewport.addEventListener('resize', onResize, { passive: true });
   }
 
-  // Chapter choreography presets with viewport-proportional sizing & stage-rect alignment
   const getTargetTransform = () => {
     const w = window.innerWidth;
     const h = window.innerHeight;
@@ -690,38 +1232,38 @@ export function createSpatialWorld(canvas) {
       const camZ = isNarrow ? 10.6 : 9.6;
       const { sideX, scale } = getBgMetrics(z, camZ, 0.9, 0.125);
       return isNarrow
-        ? { x: 0, y: tier === 'mobile' ? 2.0 : 1.8, z, scale, camZ, waveY: -4.4, waveOpacity: 0.09 }
-        : { x: sideX, y: 0.2, z, scale, camZ, waveY: -3.8, waveOpacity: 0.11 };
+        ? { x: 0, y: tier === 'mobile' ? 2.0 : 1.8, z, scale, camZ, waveY: -4.4, waveOpacity: 0.24 }
+        : { x: sideX, y: 0.2, z, scale, camZ, waveY: -3.8, waveOpacity: 0.28 };
     }
     if (activeSection === 'story') {
       const z = isNarrow ? -4.2 : -2.0;
       const camZ = isNarrow ? 10.2 : 9.2;
       const { sideX, scale } = getBgMetrics(z, camZ, 0.88, 0.13);
       return isNarrow
-        ? { x: 0, y: 1.45, z, scale, camZ, waveY: -3.6, waveOpacity: 0.16 }
-        : { x: sideX, y: 0.32, z, scale, camZ, waveY: -3.2, waveOpacity: 0.19 };
+        ? { x: 0, y: 1.45, z, scale, camZ, waveY: -3.6, waveOpacity: 0.34 }
+        : { x: sideX, y: 0.32, z, scale, camZ, waveY: -3.2, waveOpacity: 0.42 };
     }
     if (activeSection === 'work') {
       const z = isNarrow ? -4.4 : -2.4;
       const camZ = isNarrow ? 10.8 : 10.0;
       const { sideX, scale } = getBgMetrics(z, camZ, 0.76, 0.115);
       return isNarrow
-        ? { x: 0, y: 0.95, z, scale, camZ, waveY: -3.2, waveOpacity: 0.15 }
-        : { x: sideX, y: 0.24, z, scale, camZ, waveY: -3.2, waveOpacity: 0.16 };
+        ? { x: 0, y: 0.95, z, scale, camZ, waveY: -3.2, waveOpacity: 0.38 }
+        : { x: sideX, y: 0.24, z, scale, camZ, waveY: -3.2, waveOpacity: 0.44 };
     }
     if (activeSection === 'studio') {
-      const z = tier === 'mobile' ? -0.6 : (tier === 'tablet' ? -0.2 : 0.35);
-      const camZ = tier === 'mobile' ? 9.8 : (tier === 'tablet' ? 9.2 : (isCompactHeight ? 9.4 : 8.7));
-      const pos = getStageWorldPos(studioStageEl, z, camZ);
-      const fallbackScale = isTiny ? 0.48 : (tier === 'mobile' ? 0.56 : (tier === 'tablet' ? 0.76 : 0.92));
+      const z = tier === 'mobile' ? -0.5 : (tier === 'tablet' ? -0.1 : 0.35);
+      const baseCamZ = tier === 'mobile' ? 9.8 : (tier === 'tablet' ? 9.1 : (isCompactHeight ? 9.3 : 8.5));
+      const pos = getStageWorldPos(studioStageEl, z, baseCamZ);
+      const fallbackScale = isTiny ? 0.48 : (tier === 'mobile' ? 0.56 : (tier === 'tablet' ? 0.76 : 0.94));
       return {
         x: pos ? pos.x : 0,
         y: pos ? pos.y : (tier === 'mobile' ? 0.35 : 0.18),
         z,
         scale: pos ? pos.fitScale : fallbackScale,
-        camZ,
+        camZ: baseCamZ,
         waveY: tier === 'mobile' ? -3.4 : -3.0,
-        waveOpacity: 0.22
+        waveOpacity: 0.52
       };
     }
     if (activeSection === 'certs') {
@@ -729,18 +1271,17 @@ export function createSpatialWorld(canvas) {
       const camZ = isNarrow ? 10.8 : 10.4;
       const { sideX, scale } = getBgMetrics(z, camZ, 0.68, 0.112);
       return isNarrow
-        ? { x: 0, y: 1.15, z, scale, camZ, waveY: -3.6, waveOpacity: 0.11 }
-        : { x: -sideX, y: 0.15, z, scale, camZ, waveY: -3.4, waveOpacity: 0.13 };
+        ? { x: 0, y: 1.15, z, scale, camZ, waveY: -3.6, waveOpacity: 0.26 }
+        : { x: -sideX, y: 0.15, z, scale, camZ, waveY: -3.4, waveOpacity: 0.3 };
     }
     if (activeSection === 'signal') {
       const z = isNarrow ? -2.8 : -2.4;
       const camZ = isNarrow ? 10.4 : 9.8;
       const { scale } = getBgMetrics(z, camZ, 0.76, 0.12);
       return isNarrow
-        ? { x: 0, y: 1.4, z, scale, camZ, waveY: -2.7, waveOpacity: 0.19 }
-        : { x: 0, y: 1.1, z, scale, camZ, waveY: -2.65, waveOpacity: 0.22 };
+        ? { x: 0, y: 1.4, z, scale, camZ, waveY: -2.7, waveOpacity: 0.42 }
+        : { x: 0, y: 1.1, z, scale, camZ, waveY: -2.65, waveOpacity: 0.48 };
     }
-    // hero default locked to .hero-stage bounding rect center
     const z = tier === 'mobile' ? -0.6 : 0.1;
     const camZ = tier === 'mobile' ? 10.0 : (tier === 'tablet' ? 9.6 : (isCompactHeight ? 9.6 : 9.2));
     const pos = getStageWorldPos(heroStageEl, z, camZ);
@@ -754,8 +1295,13 @@ export function createSpatialWorld(canvas) {
       scale: pos ? pos.fitScale : fallbackScale,
       camZ,
       waveY: tier === 'mobile' ? -3.9 : -3.4,
-      waveOpacity: 0.15
+      waveOpacity: 0.38
     };
+  };
+
+  const applyStudioMaterial = (mode) => {
+    sculpture.applyMaterialMode(mode);
+    Object.values(studioModels).forEach((m) => m.applyMaterialMode(mode));
   };
 
   const initTgt = getTargetTransform();
@@ -770,43 +1316,39 @@ export function createSpatialWorld(canvas) {
   const dummy = new THREE.Object3D();
   let elapsed = 0;
   let disposed = false;
-  let lastNow = performance.now();
   let rafId = 0;
 
   const animate = (now) => {
     if (disposed) return;
     rafId = requestAnimationFrame(animate);
+    if (document.hidden) return;
 
     const dt = Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
     lastNow = now;
     const motionScale = reducedMotion ? 0.2 : 1.0;
 
-    // Track scroll velocity for deep-space starfield warp
+    // Scroll velocity & warp boost
     const rawVel = (scrollProgress - lastScrollProgress) / dt;
     lastScrollProgress = scrollProgress;
     scrollVelocity += (rawVel - scrollVelocity) * Math.min(1, dt * 6);
     warpCurrent += (warpTarget - warpCurrent) * Math.min(1, dt * 3.5);
+    zoomCurrent += (zoomTarget - zoomCurrent) * Math.min(1, dt * 4.8);
     const warpSpeed = warpCurrent + Math.min(2.6, Math.abs(scrollVelocity) * 2.4);
 
     elapsed += dt * motionScale;
 
-    // Inertia damping for dragged spin
     if (!dragActive) {
       spinYaw += velYaw;
-      spinPitch = Math.max(-0.95, Math.min(0.95, spinPitch + velPitch));
+      spinPitch = Math.max(-1.05, Math.min(1.05, spinPitch + velPitch));
       velYaw *= Math.exp(-5.0 * dt);
       velPitch *= Math.exp(-5.0 * dt);
     }
 
-    // Smooth film mode blend
+    // Film mode blend
     filmBlend += ((filmActive ? 1 : 0) - filmBlend) * Math.min(1, dt * 3.8);
     storyFilm.update(dt, filmAct, filmActProgress, elapsed, filmBlend);
 
-    // Hide main Dx4 core during Acts 1-5, reveal triumphantly at Act 6 finale
-    const showCoreInFilm = filmAct === 5;
-    const coreVisScale = filmActive ? (showCoreInFilm ? 1.0 : 0.001) : 1.0;
-
-    // Smooth chapter transforms
+    // Chapter transforms
     const tgt = getTargetTransform();
     const k = Math.min(1, dt * 3.8);
     curX += (tgt.x - curX) * k;
@@ -817,30 +1359,84 @@ export function createSpatialWorld(canvas) {
     curWaveY += (tgt.waveY - curWaveY) * k;
     curWaveOp += (tgt.waveOpacity - curWaveOp) * k;
 
-    if (filmActive && filmAct === 5) {
-      sculpture.root.position.set(0, Math.sin(elapsed * 0.9) * 0.14, 0);
-      sculpture.root.scale.lerp(new THREE.Vector3(1.02, 1.02, 1.02), Math.min(1, dt * 4));
-    } else if (filmActive && filmAct < 5) {
-      sculpture.root.scale.setScalar(coreVisScale);
-    } else {
-      sculpture.root.position.set(curX, curY + Math.sin(elapsed * 0.9) * 0.11, curZ);
-      sculpture.root.scale.setScalar(curScale);
+    // Determine which centerpiece is shown
+    const inStudioSpecimen = !filmActive && activeSection === 'studio' && activeStudioModel !== 'dx4';
+    const showDx4InFilm = filmActive && filmAct === 5;
+    const showDx4Normal = !filmActive && !inStudioSpecimen;
+
+    sculpture.root.visible = showDx4InFilm || showDx4Normal;
+    studioRoot.visible = inStudioSpecimen;
+
+    // Camera preset rotation offsets for Studio
+    let presetYaw = 0;
+    let presetPitch = 0;
+    let presetZoom = 1.0;
+    if (!filmActive && activeSection === 'studio') {
+      if (cameraPreset === 'macro') {
+        presetZoom = 1.28;
+        presetPitch = 0.08;
+      } else if (cameraPreset === 'top') {
+        presetPitch = 0.88;
+        presetZoom = 0.96;
+      } else if (cameraPreset === 'side') {
+        presetYaw = Math.PI * 0.5;
+        presetPitch = 0.05;
+      }
     }
 
-    const scrollTwist = scrollProgress * 0.85;
-    const targetRotY = spinYaw + pointerX * 0.26 + Math.sin(elapsed * 0.35) * 0.18 + scrollTwist;
-    const targetRotX = spinPitch - pointerY * 0.18 + Math.cos(elapsed * 0.28) * 0.06;
-    sculpture.root.rotation.y += (targetRotY - sculpture.root.rotation.y) * Math.min(1, dt * 6);
-    sculpture.root.rotation.x += (targetRotX - sculpture.root.rotation.x) * Math.min(1, dt * 6);
+    const activeScaleBoost = !filmActive && activeSection === 'studio' ? zoomCurrent * presetZoom : 1.0;
+    const autoYaw = (!filmActive && activeSection === 'studio' && cameraPreset !== 'orbit')
+      ? 0
+      : Math.sin(elapsed * 0.35) * 0.18;
 
-    // Orbital rings + meridian cage
+    const targetRotY = spinYaw + presetYaw + pointerX * 0.24 + autoYaw + (inStudioSpecimen ? elapsed * 0.18 : scrollProgress * 0.85);
+    const targetRotX = spinPitch + presetPitch - pointerY * 0.16 + Math.cos(elapsed * 0.28) * 0.05;
+
+    if (showDx4InFilm) {
+      sculpture.root.position.set(0, Math.sin(elapsed * 0.9) * 0.14, 0);
+      sculpture.root.scale.lerp(new THREE.Vector3(1.02, 1.02, 1.02), Math.min(1, dt * 4));
+      sculpture.root.rotation.y += (elapsed * 0.26 - sculpture.root.rotation.y) * Math.min(1, dt * 4);
+      sculpture.root.rotation.x += (0.06 - sculpture.root.rotation.x) * Math.min(1, dt * 4);
+    } else if (showDx4Normal) {
+      sculpture.root.position.set(curX, curY + Math.sin(elapsed * 0.9) * 0.11, curZ);
+      sculpture.root.scale.setScalar(curScale * activeScaleBoost);
+      sculpture.root.rotation.y += (targetRotY - sculpture.root.rotation.y) * Math.min(1, dt * 6);
+      sculpture.root.rotation.x += (targetRotX - sculpture.root.rotation.x) * Math.min(1, dt * 6);
+    }
+
+    if (inStudioSpecimen) {
+      const specimenScale = activeStudioModel === 'drone' ? 1.05 : (activeStudioModel === 'sumobot' ? 1.0 : 1.12);
+      studioRoot.position.set(curX, curY + Math.sin(elapsed * 0.95) * 0.08, curZ);
+      studioRoot.scale.setScalar(curScale * specimenScale * activeScaleBoost);
+      studioRoot.rotation.y += (targetRotY - studioRoot.rotation.y) * Math.min(1, dt * 6);
+      studioRoot.rotation.x += ((targetRotX + 0.22) - studioRoot.rotation.x) * Math.min(1, dt * 6);
+
+      Object.entries(studioModels).forEach(([key, model]) => {
+        model.root.visible = key === activeStudioModel;
+        if (model.root.visible) {
+          model.update(dt, elapsed, explodeCurrent, waveFreqCurrent, rippleStrength);
+        }
+      });
+    }
+
+    // DX4 core animations
     sculpture.ringA.rotation.z = elapsed * 0.22 * warpCurrent;
     sculpture.ringB.rotation.z = -elapsed * 0.16 * warpCurrent;
+    sculpture.conduitA.rotation.y = elapsed * 0.28 * warpCurrent;
+    sculpture.conduitB.rotation.x = -elapsed * 0.22 * warpCurrent;
+    sculpture.conduitMatA.uniforms.uTime.value = elapsed;
+    sculpture.conduitMatB.uniforms.uTime.value = elapsed;
+    sculpture.conduitMatA.uniforms.uPulse.value = rippleStrength;
+    sculpture.conduitMatB.uniforms.uPulse.value = rippleStrength;
+    sculpture.coreHaloMat.uniforms.uTime.value = elapsed;
+    sculpture.coreHaloMat.uniforms.uPulse.value = rippleStrength;
+    sculpture.coreHalo.scale.setScalar(1 + explodeCurrent * 0.26 + rippleStrength * 0.22);
     sculpture.meridianCage.rotation.y = -elapsed * 0.08 * warpCurrent;
     sculpture.meridianCage.rotation.x = elapsed * 0.05 * warpCurrent;
 
     // Explode layers smoothly along Z
     explodeCurrent += (explodeTarget - explodeCurrent) * Math.min(1, dt * 5.2);
+    const activeHighlight = hoveredPart || highlightedPart;
     const partKeys = Object.keys(sculpture.partMap);
     for (let i = 0; i < partKeys.length; i++) {
       const key = partKeys[i];
@@ -848,9 +1444,9 @@ export function createSpatialWorld(canvas) {
       const desiredZ = part.baseZ + part.explodeZ * explodeCurrent;
       part.group.position.z += (desiredZ - part.group.position.z) * Math.min(1, dt * 6.5);
 
-      const isHi = highlightedPart === key || (highlightedPart === 'monochrome' && key !== 'orbitals' && key !== 'backing');
-      const hiColor = highlightedPart === 'monochrome' ? 0xc5d6e6 : 0xd9c5a0;
-      const hiTarget = isHi ? (highlightedPart === 'monochrome' ? 0.24 : 0.38) : 0;
+      const isHi = activeHighlight === key || (activeHighlight === 'monochrome' && key !== 'orbitals' && key !== 'backing');
+      const hiColor = activeHighlight === 'monochrome' ? 0xc5d6e6 : 0xd9c5a0;
+      const hiTarget = isHi ? (activeHighlight === 'monochrome' ? 0.26 : 0.42) : 0;
       part.mats.forEach((m) => {
         if (!m.emissive) return;
         m.emissive.setHex(hiColor);
@@ -872,19 +1468,19 @@ export function createSpatialWorld(canvas) {
     }
     sculpture.ringBelt.instanceMatrix.needsUpdate = true;
 
-    // 3 Orbiting geometric satellites
+    // 3 Orbiting Tech Probes
     const [sat1, sat2, sat3] = sculpture.satellites;
     const t1 = elapsed * 0.52 * warpCurrent;
     sat1.position.set(Math.cos(t1) * 3.15, Math.sin(t1) * 1.4, Math.sin(t1) * 2.2);
-    sat1.rotation.set(elapsed * 0.8, elapsed * 1.1, 0);
+    sat1.rotation.set(elapsed * 0.6, -t1 + Math.PI * 0.5, 0);
 
     const t2 = -elapsed * 0.42 * warpCurrent + 2.1;
     sat2.position.set(Math.cos(t2) * 3.55, Math.cos(t2) * 1.8, Math.sin(t2) * 1.8);
-    sat2.rotation.set(-elapsed * 0.6, elapsed * 0.9, 0.3);
+    sat2.rotation.set(-elapsed * 0.5, t2, 0.25);
 
     const t3 = elapsed * 0.34 * warpCurrent + 4.1;
     sat3.position.set(Math.sin(t3) * 2.85, Math.cos(t3) * 2.6, Math.cos(t3) * 1.6);
-    sat3.rotation.set(elapsed * 1.2, elapsed * 0.7, 0);
+    sat3.rotation.set(elapsed * 0.8, elapsed * 0.5, 0);
 
     // Expanding 3D shockwaves
     for (let i = shockwaves.length - 1; i >= 0; i--) {
@@ -899,11 +1495,11 @@ export function createSpatialWorld(canvas) {
       } else {
         const s = 1 + p * 3.2;
         sw.mesh.scale.set(s, s, s);
-        sw.mesh.material.opacity = (1 - p) * 0.75;
+        sw.mesh.material.opacity = (1 - p) * 0.82;
       }
     }
 
-    // Occasional distant shooting comet
+    // Shooting comet streak
     if (!reducedMotion) {
       if (!cometActive) {
         cometTimer -= dt;
@@ -927,13 +1523,45 @@ export function createSpatialWorld(canvas) {
       }
     }
 
-    // Starfield parallax & scroll-warp rotation (extra dramatic in Film Act 5)
+    // Deep-space sky dome, shader stars & warp streaks
+    skyDome.mat.uniforms.uTime.value = elapsed;
     const filmWarpBoost = filmActive && filmAct === 4 ? 2.8 : (filmActive ? 1.15 : 1.0);
-    starsNear.rotation.y += dt * 0.025 * warpSpeed * filmWarpBoost;
-    starsNear.rotation.x = pointerY * 0.05;
-    starsMid.rotation.y -= dt * 0.014 * warpSpeed * filmWarpBoost;
-    starsMid.rotation.x = pointerY * 0.03;
-    starsFar.rotation.y += dt * 0.008 * warpSpeed * filmWarpBoost;
+    starsNear.mat.uniforms.uTime.value = elapsed;
+    starsMid.mat.uniforms.uTime.value = elapsed;
+    starsFar.mat.uniforms.uTime.value = elapsed;
+    starsNear.points.rotation.y += dt * 0.025 * warpSpeed * filmWarpBoost;
+    starsNear.points.rotation.x = pointerY * 0.05;
+    starsMid.points.rotation.y -= dt * 0.014 * warpSpeed * filmWarpBoost;
+    starsMid.points.rotation.x = pointerY * 0.03;
+    starsFar.points.rotation.y += dt * 0.008 * warpSpeed * filmWarpBoost;
+
+    if (!reducedMotion) {
+      const streakFactor = Math.max(0, (warpSpeed * filmWarpBoost) - 1.15);
+      warpStreaks.mat.opacity = THREE.MathUtils.lerp(
+        warpStreaks.mat.opacity,
+        Math.min(0.68, streakFactor * 0.28),
+        Math.min(1, dt * 4)
+      );
+      if (warpStreaks.mat.opacity > 0.01) {
+        const stretch = 0.8 + streakFactor * 2.4;
+        const pArr = warpStreaks.posAttr.array;
+        for (let i = 0; i < warpStreaks.seeds.length; i++) {
+          const sd = warpStreaks.seeds[i];
+          sd.z += dt * sd.speed * (0.7 + streakFactor * 1.4);
+          if (sd.z > 16) sd.z = -46;
+          const x = Math.cos(sd.angle) * sd.radius;
+          const y = Math.sin(sd.angle) * sd.radius * 0.72;
+          const b = i * 6;
+          pArr[b] = x;
+          pArr[b + 1] = y;
+          pArr[b + 2] = sd.z - stretch;
+          pArr[b + 3] = x;
+          pArr[b + 4] = y;
+          pArr[b + 5] = sd.z;
+        }
+        warpStreaks.posAttr.needsUpdate = true;
+      }
+    }
 
     // Gentle nebula drift
     nebulae.forEach((n) => {
@@ -945,7 +1573,7 @@ export function createSpatialWorld(canvas) {
     pointerLight.position.x += (pointerX * 6 - pointerLight.position.x) * Math.min(1, dt * 4);
     pointerLight.position.y += (pointerY * 4 + 1.5 - pointerLight.position.y) * Math.min(1, dt * 4);
 
-    // Flowing 3D RF Signal Wave terrain
+    // GPU-driven 2.4 GHz RF Signal Wave + Analyzer Horizon
     waveFreqCurrent += (waveFreqTarget - waveFreqCurrent) * Math.min(1, dt * 4);
     if (rippleAge < 3.6) {
       rippleAge += dt;
@@ -955,37 +1583,34 @@ export function createSpatialWorld(canvas) {
     }
 
     wave.group.position.y = curWaveY;
-    wave.wireMat.opacity = curWaveOp;
-    wave.pointsMat.opacity = Math.min(0.88, curWaveOp * 3.2);
+    wave.mat.uniforms.uTime.value = elapsed;
+    wave.mat.uniforms.uFreq.value = waveFreqCurrent;
+    wave.mat.uniforms.uRippleAge.value = rippleAge;
+    wave.mat.uniforms.uRippleStrength.value = rippleStrength;
+    wave.mat.uniforms.uOpacity.value = curWaveOp;
 
-    const pos = wave.posAttr;
-    const base = wave.baseCoords;
-    const wf = waveFreqCurrent;
-    const wt = elapsed * (0.75 + wf * 0.42);
-    const ripR = rippleAge * 7.8;
-
-    for (let i = 0; i < pos.count; i++) {
-      const x = base[i * 2];
-      const z = base[i * 2 + 1];
-      let y =
-        Math.sin(x * (0.34 * wf) + wt) * 0.48 +
-        Math.cos(z * (0.42 * wf) - wt * 0.85) * 0.34 +
-        Math.sin((x + z) * (0.22 * wf) + wt * 0.6) * 0.22;
-
-      if (rippleStrength > 0.001) {
-        const d = Math.hypot(x, z);
-        const waveEnv = Math.exp(-Math.pow(d - ripR, 2) * 0.36);
-        y += Math.sin((d - ripR) * 3.4) * 1.2 * waveEnv * rippleStrength;
+    const showBars = !filmActive && (activeSection === 'studio' || activeSection === 'work');
+    wave.bars.visible = showBars;
+    if (showBars) {
+      const wf = waveFreqCurrent;
+      for (let i = 0; i < wave.barCount; i++) {
+        const f = i / wave.barCount;
+        const p1 = Math.exp(-Math.pow((f - 0.24) * 10, 2)) * (1.2 + 0.6 * Math.sin(elapsed * 2.8 * wf + i));
+        const p2 = Math.exp(-Math.pow((f - 0.56) * 9, 2)) * (1.4 + 0.55 * Math.cos(elapsed * 2.1 * wf + i * 0.6));
+        const p3 = Math.exp(-Math.pow((f - ((elapsed * 0.14 * wf) % 1)) * 18, 2)) * 1.1;
+        const hVal = Math.max(0.14, (p1 + p2 + p3 + 0.18 + rippleStrength * 0.85) * 1.15);
+        dummy.position.set((i - wave.barCount * 0.5) * 0.44, 0, 0);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.set(1, hVal, 1);
+        dummy.updateMatrix();
+        wave.bars.setMatrixAt(i, dummy.matrix);
       }
-
-      pos.setY(i, y);
+      wave.bars.instanceMatrix.needsUpdate = true;
     }
-    pos.needsUpdate = true;
 
-    // Hide flat wave plane slightly during Acts 1-4 so dioramas pop cleanly
     wave.group.visible = !(filmActive && filmAct < 4);
 
-    // Camera positioning: blend smoothly between portfolio view & real-time 3D film camera
+    // Camera positioning
     if (filmBlend > 0.01) {
       const pose = storyFilm.getCameraPose(filmAct, filmActProgress, camera.aspect, elapsed);
       const camLerp = Math.min(1, dt * (filmActive ? 4.4 : 3.2));
@@ -999,7 +1624,11 @@ export function createSpatialWorld(canvas) {
       camera.lookAt(filmLookCurrent);
     }
 
-    renderer.render(scene, camera);
+    if (composer && bloomEnabled) {
+      composer.render();
+    } else {
+      renderer.render(scene, camera);
+    }
   };
 
   rafId = requestAnimationFrame(animate);
@@ -1018,8 +1647,38 @@ export function createSpatialWorld(canvas) {
     setWarpBoost(amount) {
       warpTarget = Math.max(0.2, Math.min(3.5, Number(amount) || 1.0));
     },
+    setZoom(val) {
+      zoomTarget = Math.max(0.72, Math.min(1.45, Number(val) || 1.0));
+    },
+    setStudioModel(key) {
+      const valid = ['dx4', 'rfsuite', 'drone', 'sumobot'];
+      activeStudioModel = valid.includes(key) ? key : 'dx4';
+      hoveredPart = null;
+      lastInspectKey = '';
+      if (inspectCallback) inspectCallback(null);
+      velYaw += 0.03;
+    },
+    setCameraPreset(preset) {
+      const valid = ['orbit', 'macro', 'top', 'side'];
+      cameraPreset = valid.includes(preset) ? preset : 'orbit';
+      if (preset === 'orbit') {
+        velYaw *= 0.2;
+      } else {
+        spinYaw = 0;
+        spinPitch = 0;
+        velYaw = 0;
+        velPitch = 0;
+      }
+    },
+    setBloomEnabled(enabled) {
+      bloomEnabled = Boolean(enabled);
+    },
+    onInspectPart(cb) {
+      inspectCallback = typeof cb === 'function' ? cb : null;
+    },
     setMaterialMode(mode) {
-      sculpture.applyMaterialMode(mode);
+      materialMode = ['titanium', 'obsidian', 'wireframe'].includes(mode) ? mode : 'titanium';
+      applyStudioMaterial(materialMode);
     },
     highlightPart(partKey) {
       highlightedPart = partKey || null;
@@ -1027,8 +1686,11 @@ export function createSpatialWorld(canvas) {
     pulseRipple() {
       rippleAge = 0;
       rippleStrength = 1;
-      velYaw += 0.04;
-      spawnShockwave(0xd9c5a0);
+      velYaw += 0.038;
+      const origin = (!filmActive && activeSection === 'studio' && activeStudioModel !== 'dx4')
+        ? studioRoot
+        : sculpture.root;
+      spawnShockwave(0xd9c5a0, origin);
     },
     setFilmMode(active) {
       filmActive = Boolean(active);
@@ -1048,7 +1710,10 @@ export function createSpatialWorld(canvas) {
       explodeTarget = 0;
       waveFreqTarget = 1.0;
       warpTarget = 1.0;
-      sculpture.applyMaterialMode('titanium');
+      zoomTarget = 1.0;
+      cameraPreset = 'orbit';
+      materialMode = 'titanium';
+      applyStudioMaterial('titanium');
     },
     dispose() {
       disposed = true;
@@ -1059,10 +1724,15 @@ export function createSpatialWorld(canvas) {
       window.removeEventListener('pointercancel', onPointerUp);
       window.removeEventListener('resize', onResize);
       window.removeEventListener('orientationchange', onResize);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       if (window.visualViewport) {
         window.visualViewport.removeEventListener('resize', onResize);
       }
+      nebulaTexBlue.dispose();
+      nebulaTexWarm.dispose();
+      Object.values(studioModels).forEach((m) => m.dispose());
       storyFilm.dispose();
+      if (composer) composer.dispose();
       renderer.dispose();
     }
   };

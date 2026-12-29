@@ -12,7 +12,8 @@
   <script type="importmap">
     {
       "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
       }
     }
   </script>
@@ -39,6 +40,7 @@
       <a href="#studio" data-nav="studio">Studio</a>
       <a href="#work" data-nav="work">Work</a>
       <a href="#certs" data-nav="certs">Certs</a>
+      <a href="#signal" data-nav="signal">Signal</a>
     </nav>
 
     <div class="nav-actions">
@@ -59,46 +61,62 @@
         <span class="mono muted">MENU</span>
         <button id="mobile-nav-close" class="icon-close" type="button" aria-label="Close menu">×</button>
       </div>
-      <a href="#about"><span>01</span>About &amp; Philosophy</a>
-      <a href="#story"><span>02</span>3D Origin Story</a>
-      <a href="#studio"><span>03</span>3D Studio</a>
+      <a href="#about"><span>01</span>About &amp; Stack</a>
+      <a href="#story"><span>02</span>Origin Story &amp; Timeline</a>
+      <a href="#studio"><span>03</span>3D Space Studio</a>
       <a href="#work"><span>04</span>Selected Work</a>
       <a href="#certs"><span>05</span>Credentials</a>
-      <a href="#signal"><span>06</span>Contact</a>
+      <a href="#signal"><span>06</span>Signal &amp; Contact</a>
+      <button id="mobile-film-btn" class="btn-primary mobile-film-cta" type="button">
+        <span aria-hidden="true">▶</span>
+        <span>Watch 3D Film</span>
+      </button>
     </div>
   </div>
 
   <main>
     <!-- 01 HERO -->
     <section id="hero" class="section hero-section" data-section="hero">
-      <div class="hero-grid">
-        <div class="hero-copy reveal">
-          <p class="eyebrow mono">INDONESIA · UNTIRTA</p>
-          <h1 class="hero-title">DX4GREY</h1>
-          <p class="hero-name">Muhammad Dani Setiawan</p>
-          <p class="hero-desc">
-            Backend developer and systems tinkerer working between Linux kernels, embedded RF hardware, and open-source tools.
-          </p>
-          <div class="hero-cta">
-            <button id="hero-film-btn" class="btn-primary" type="button">
-              <span aria-hidden="true">▶</span>
-              <span>Watch 3D Story</span>
-            </button>
-            <a class="btn-glass" href="#work">
-              <span>Selected Work</span>
-              <span aria-hidden="true">↓</span>
-            </a>
+      <div class="hero-stack">
+        <div class="hero-grid">
+          <div class="hero-copy reveal">
+            <p class="eyebrow mono">INDONESIA · UNTIRTA · 06°S 106°E</p>
+            <h1 class="hero-title">DX4GREY</h1>
+            <p class="hero-name">Muhammad Dani Setiawan</p>
+            <p class="hero-desc">
+              Backend developer and systems tinkerer working between Linux kernels, embedded RF hardware, competitive robotics, and open-source tools.
+            </p>
+            <div class="hero-cta">
+              <button id="hero-film-btn" class="btn-primary" type="button">
+                <span aria-hidden="true">▶</span>
+                <span>Watch 3D Story</span>
+              </button>
+              <a class="btn-glass" href="#studio">
+                <span>3D Space Studio</span>
+              </a>
+              <a class="btn-glass" href="#work">
+                <span>Selected Work</span>
+                <span aria-hidden="true">↓</span>
+              </a>
+            </div>
           </div>
+          <div class="hero-stage" data-drag-stage aria-hidden="true"></div>
         </div>
-        <div class="hero-stage" data-drag-stage aria-hidden="true"></div>
+
+        <div id="hero-telemetry" class="telemetry-strip glass-card reveal" aria-label="GitHub and engineering overview"></div>
       </div>
     </section>
 
-    <!-- 02 ABOUT & PHILOSOPHY -->
+    <!-- Editorial Kinetic Marquee -->
+    <div class="marquee-wrap" aria-hidden="true">
+      <div id="hero-marquee" class="marquee-track mono"></div>
+    </div>
+
+    <!-- 02 ABOUT, PHILOSOPHY & STACK -->
     <section id="about" class="section" data-section="about">
       <div class="section-inner">
         <div class="section-head reveal">
-          <p class="eyebrow mono">01 · ABOUT &amp; PHILOSOPHY</p>
+          <p class="eyebrow mono">01 · ABOUT, PHILOSOPHY &amp; STACK</p>
           <h2 class="section-title">Form follows quiet intent.</h2>
         </div>
 
@@ -120,10 +138,25 @@
             </div>
           </div>
         </div>
+
+        <div class="sub-section">
+          <div class="sub-head reveal">
+            <p class="card-kicker mono">ENGINEERING FOCUS · 04 PILLARS</p>
+          </div>
+          <div id="pillars-grid" class="pillars-grid"></div>
+        </div>
+
+        <div class="sub-section">
+          <div class="sub-head reveal">
+            <p class="card-kicker mono">TECHNICAL STACK &amp; WORKBENCH</p>
+          </div>
+          <div id="stack-matrix" class="stack-grid"></div>
+          <div id="workbench-strip" class="workbench-grid"></div>
+        </div>
       </div>
     </section>
 
-    <!-- 03 3D ORIGIN STORY BANNER -->
+    <!-- 03 ORIGIN STORY & MILESTONES -->
     <section id="story" class="section" data-section="story">
       <div class="section-inner">
         <article class="glass-card story-banner reveal">
@@ -132,7 +165,7 @@
               <p class="eyebrow mono">02 · 3D ANIMATED SHORT FILM</p>
               <h2 class="section-title">From a threat to the Grey Space.</h2>
               <p class="story-lead">
-                Watch a real-time 6-act Three.js animation tracing the real story from Grade 6 SD curiosity, Termux, Shell Bash during COVID, Sketchware to AIDE, and Linux awakening in SMA to GitHub and hardware today.
+                Watch a real-time 6-act Three.js animation tracing the real story from 6th grade curiosity, Termux, Shell Bash during COVID, Sketchware to AIDE, and Linux awakening in high school to GitHub and hardware today.
               </p>
             </div>
             <button id="story-watch-btn" class="btn-primary story-play-cta" type="button">
@@ -142,18 +175,52 @@
           </div>
           <div id="story-pills" class="story-pills" role="group" aria-label="Jump to film act"></div>
         </article>
+
+        <div class="sub-section">
+          <div class="sub-head reveal">
+            <p class="card-kicker mono">CHAPTER EXPLORER · 06 ACTS</p>
+            <span class="card-note mono">Select any chapter to launch its 3D diorama</span>
+          </div>
+          <div id="story-chapters" class="chapters-grid"></div>
+        </div>
+
+        <div class="sub-section">
+          <div class="sub-head reveal">
+            <p class="card-kicker mono">ENGINEERING MILESTONES · 2023 → 2026</p>
+          </div>
+          <div id="timeline-grid" class="timeline-grid"></div>
+        </div>
       </div>
     </section>
 
-    <!-- 04 INTERACTIVE 3D STUDIO -->
+    <!-- 04 INTERACTIVE 3D SPACE STUDIO -->
     <section id="studio" class="section" data-section="studio">
       <div class="section-inner">
         <div class="section-head-split reveal">
           <div>
             <p class="eyebrow mono">03 · 3D SPACE STUDIO</p>
-            <h2 class="section-title">Inspect the core.</h2>
+            <h2 class="section-title">Inspect the machines.</h2>
           </div>
-          <span class="card-note mono" id="stage-readout">TITANIUM · 0%</span>
+          <span class="card-note mono" id="stage-readout">DX4 CORE · TITANIUM · 0%</span>
+        </div>
+
+        <div class="studio-toolbar reveal">
+          <div id="studio-model-switcher" class="model-tabs" role="tablist" aria-label="Select 3D specimen">
+            <button class="model-tab is-active" data-model="dx4" type="button" role="tab" aria-selected="true">DX4 Core</button>
+            <button class="model-tab" data-model="rfsuite" type="button" role="tab" aria-selected="false">ESP32 RF Lab</button>
+            <button class="model-tab" data-model="drone" type="button" role="tab" aria-selected="false">Mini Drone</button>
+            <button class="model-tab" data-model="sumobot" type="button" role="tab" aria-selected="false">Sumobot RC</button>
+          </div>
+
+          <div class="studio-toolbar-right">
+            <div id="studio-cam-presets" class="cam-presets" role="group" aria-label="Camera angle presets">
+              <button class="mini-pill is-active" data-cam="orbit" type="button">Orbit</button>
+              <button class="mini-pill" data-cam="macro" type="button">Macro</button>
+              <button class="mini-pill" data-cam="top" type="button">Top</button>
+              <button class="mini-pill" data-cam="side" type="button">Side</button>
+            </div>
+            <button id="bloom-toggle" class="mini-pill is-active" type="button" aria-pressed="true">Bloom On</button>
+          </div>
         </div>
 
         <div class="studio-stage" data-drag-stage aria-label="Interactive 3D viewport stage">
@@ -161,7 +228,10 @@
           <span class="reticle tr" aria-hidden="true"></span>
           <span class="reticle bl" aria-hidden="true"></span>
           <span class="reticle br" aria-hidden="true"></span>
-          <span class="stage-hint mono" aria-hidden="true">Drag 360° to orbit</span>
+          <div id="stage-inspect-hud" class="stage-inspect-hud mono" aria-live="polite">
+            <span class="hud-dot" aria-hidden="true"></span>
+            <span id="stage-inspect-text">Drag 360° to orbit · Hover parts to inspect</span>
+          </div>
         </div>
 
         <div class="glass-card studio-dock reveal" role="region" aria-label="3D Studio Controls">
@@ -181,6 +251,11 @@
           </div>
 
           <div class="control-group">
+            <div class="control-label mono"><span>Zoom</span><b id="zoom-value">1.0x</b></div>
+            <input id="zoom-slider" type="range" min="72" max="145" step="1" value="100" aria-label="3D camera zoom" />
+          </div>
+
+          <div class="control-group">
             <div class="control-label mono"><span>Finish</span></div>
             <div class="segmented" id="material-switcher">
               <button class="seg-btn is-active" data-material="titanium" type="button">Titanium</button>
@@ -194,6 +269,8 @@
             <button id="reset-btn" class="btn-glass small" type="button">Reset</button>
           </div>
         </div>
+
+        <article id="studio-specs" class="glass-card studio-specs reveal" aria-live="polite"></article>
       </div>
     </section>
 
@@ -210,7 +287,19 @@
           </a>
         </div>
 
+        <div id="project-filters" class="filter-bar reveal" role="tablist" aria-label="Filter projects by domain"></div>
+
+        <div id="projects-featured" class="featured-grid"></div>
+
         <div id="projects-grid" class="projects-grid"></div>
+
+        <div id="more-repos-section" class="sub-section" hidden>
+          <div class="sub-head-split reveal">
+            <p class="card-kicker mono">MORE PUBLIC REPOSITORIES (LIVE FROM GITHUB)</p>
+            <button id="more-repos-toggle" class="mini-pill" type="button" aria-expanded="true">Collapse</button>
+          </div>
+          <div id="more-repos-grid" class="more-repos-grid"></div>
+        </div>
       </div>
     </section>
 
@@ -218,7 +307,7 @@
     <section id="certs" class="section" data-section="certs">
       <div class="section-inner">
         <div class="section-head reveal">
-          <p class="eyebrow mono">05 · CREDENTIALS</p>
+          <p class="eyebrow mono">05 · CREDENTIALS &amp; FIELD PROOF</p>
           <h2 class="section-title">Proof of practice.</h2>
         </div>
 
@@ -226,14 +315,28 @@
       </div>
     </section>
 
-    <!-- 06 SIGNAL & LITERARY FOOTER -->
+    <!-- 07 SIGNAL & LITERARY FOOTER -->
     <footer id="signal" class="section footer-section" data-section="signal">
       <div class="section-inner footer-inner">
-        <div id="contact-links" class="contact-row reveal"></div>
+        <article class="glass-card signal-card reveal">
+          <p class="eyebrow mono">06 · SIGNAL &amp; COLLABORATION</p>
+          <h2 class="section-title">Open for quiet, serious builds.</h2>
+          <p class="signal-lead">
+            Reach out for backend &amp; CLI architecture, Linux or Android kernel experiments, ESP32 / 2.4 GHz RF instrumentation, or robotics collaboration.
+          </p>
+          <div class="meta-tags signal-tags">
+            <span class="tag">Backend &amp; CLI</span>
+            <span class="tag">Kernel Tweaking</span>
+            <span class="tag">Embedded RF Lab</span>
+            <span class="tag">Robotics &amp; RC</span>
+          </div>
+          <div id="contact-links" class="contact-row"></div>
+        </article>
 
-        <blockquote id="literary-quote" class="literary-quote reveal" tabindex="0" aria-live="polite" title="Klik atau ketuk untuk ganti kutipan">
-          Di antara cahaya munafik dan gelap yang jujur, aku memilih berdiri di ruang kelabu, mengingat setiap pengkhianatan tanpa perlu mengotori tanganku sendiri.
+        <blockquote id="literary-quote" class="literary-quote reveal" tabindex="0" aria-live="polite" title="Click or tap to shuffle quote">
+          Between hypocritical light and honest darkness, I choose to stand in the grey space—remembering every betrayal without ever staining my own hands.
         </blockquote>
+        <p id="quote-meta" class="quote-meta mono reveal">01 / 14 · click quote to shuffle</p>
 
         <div class="footer-meta mono reveal">
           <span>© 2026 DX4GREY · Muhammad Dani Setiawan</span>
@@ -278,7 +381,7 @@
     <div class="letterbox top">
       <div class="cinema-top-info mono">
         <span class="pulse-dot" aria-hidden="true"></span>
-        <span id="cinema-act-meta">ACT 01 / 06 · GRADE 6 SD</span>
+        <span id="cinema-act-meta">ACT 01 / 06 · 6TH GRADE</span>
       </div>
       <div class="cinema-top-actions">
         <button id="cinema-replay-btn" class="hud-chip mono" type="button">Replay</button>
@@ -288,7 +391,7 @@
 
     <div class="cinema-stage-hud">
       <div id="cinema-title-overlay" class="cinema-title-overlay" aria-hidden="true">
-        <p id="cinema-era-kicker" class="mono">GRADE 6 SD</p>
+        <p id="cinema-era-kicker" class="mono">6TH GRADE</p>
         <h2 id="cinema-headline">A Threat That</h2>
         <p id="cinema-headline-stroke" class="text-stroke">Sparked Curiosity.</p>
       </div>

@@ -2,13 +2,19 @@ import { createSpatialWorld } from './world.js';
 
 const GITHUB_USER = 'DX4GREY';
 const FILM_ACT_MS = 7500;
-const FEATURED_COUNT = 6;
 
 const state = {
   content: null,
   certificates: [],
   projects: [],
+  moreRepos: [],
+  moreReposExpanded: true,
+  activeProjectFilter: 'all',
   storyScenes: [],
+  studioModels: [],
+  studioModel: 'dx4',
+  cameraPreset: 'orbit',
+  bloomEnabled: !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   filmOpen: false,
   filmPlaying: false,
   filmAct: 0,
@@ -20,12 +26,21 @@ const state = {
   explodePct: 0,
   waveFreq: 100,
   warpPct: 100,
+  zoomPct: 100,
   material: 'titanium',
   quoteIndex: -1,
-  quoteTimer: null
+  quoteCount: 1,
+  quoteTimer: null,
+  telemetry: {
+    repos: 67,
+    stars: 80,
+    followers: 26,
+    since: '2023'
+  }
 };
 
 let world = null;
+let revealObserver = null;
 
 // DOM refs
 const canvas = document.getElementById('world');
@@ -33,19 +48,56 @@ const navLinks = document.querySelectorAll('.nav-links a');
 const menuToggleBtn = document.getElementById('menu-toggle-btn');
 const mobileNav = document.getElementById('mobile-nav');
 const mobileNavClose = document.getElementById('mobile-nav-close');
+const mobileFilmBtn = document.getElementById('mobile-film-btn');
 const filmNavBtn = document.getElementById('film-nav-btn');
 const heroFilmBtn = document.getElementById('hero-film-btn');
 const storyWatchBtn = document.getElementById('story-watch-btn');
-const storyPillsEl = document.getElementById('story-pills');
+
+const heroTelemetryEl = document.getElementById('hero-telemetry');
+const heroMarqueeEl = document.getElementById('hero-marquee');
 
 const profileCard = document.getElementById('profile-card');
 const namePhilosophyEl = document.getElementById('name-philosophy');
 const logoPhilosophyEl = document.getElementById('logo-philosophy');
+const pillarsGridEl = document.getElementById('pillars-grid');
+const stackMatrixEl = document.getElementById('stack-matrix');
+const workbenchStripEl = document.getElementById('workbench-strip');
+
+const storyPillsEl = document.getElementById('story-pills');
+const storyChaptersEl = document.getElementById('story-chapters');
+const timelineGridEl = document.getElementById('timeline-grid');
+
+const studioModelSwitcher = document.getElementById('studio-model-switcher');
+const studioCamPresets = document.getElementById('studio-cam-presets');
+const bloomToggleBtn = document.getElementById('bloom-toggle');
+const stageInspectHud = document.getElementById('stage-inspect-hud');
+const stageInspectText = document.getElementById('stage-inspect-text');
+const stageReadout = document.getElementById('stage-readout');
+const explodeSlider = document.getElementById('explode-slider');
+const explodeValue = document.getElementById('explode-value');
+const waveSlider = document.getElementById('wave-slider');
+const waveValue = document.getElementById('wave-value');
+const warpSlider = document.getElementById('warp-slider');
+const warpValue = document.getElementById('warp-value');
+const zoomSlider = document.getElementById('zoom-slider');
+const zoomValue = document.getElementById('zoom-value');
+const materialSwitcher = document.getElementById('material-switcher');
+const pulseBtn = document.getElementById('pulse-btn');
+const resetBtn = document.getElementById('reset-btn');
+const studioSpecsEl = document.getElementById('studio-specs');
+
+const projectFiltersEl = document.getElementById('project-filters');
+const projectsFeaturedEl = document.getElementById('projects-featured');
 const projectsGrid = document.getElementById('projects-grid');
+const moreReposSection = document.getElementById('more-repos-section');
+const moreReposToggle = document.getElementById('more-repos-toggle');
+const moreReposGrid = document.getElementById('more-repos-grid');
 const reposAllLink = document.getElementById('repos-all-link');
+
 const certsList = document.getElementById('certs-list');
 const contactLinksEl = document.getElementById('contact-links');
 const literaryQuoteEl = document.getElementById('literary-quote');
+const quoteMetaEl = document.getElementById('quote-meta');
 
 const certModal = document.getElementById('cert-modal');
 const certBackdrop = document.getElementById('cert-backdrop');
@@ -72,16 +124,20 @@ const cinemaPlayBtn = document.getElementById('cinema-play-btn');
 const cinemaNextBtn = document.getElementById('cinema-next-btn');
 const cinemaTimeline = document.getElementById('cinema-timeline');
 
-const stageReadout = document.getElementById('stage-readout');
-const explodeSlider = document.getElementById('explode-slider');
-const explodeValue = document.getElementById('explode-value');
-const waveSlider = document.getElementById('wave-slider');
-const waveValue = document.getElementById('wave-value');
-const warpSlider = document.getElementById('warp-slider');
-const warpValue = document.getElementById('warp-value');
-const materialSwitcher = document.getElementById('material-switcher');
-const pulseBtn = document.getElementById('pulse-btn');
-const resetBtn = document.getElementById('reset-btn');
+const MODEL_LABELS = {
+  dx4: 'DX4 CORE',
+  rfsuite: 'ESP32 RF LAB',
+  drone: 'MINI DRONE',
+  sumobot: 'SUMOBOT RC'
+};
+
+const CATEGORY_LABELS = {
+  all: 'All',
+  systems: 'Systems',
+  embedded: 'Embedded & RF',
+  kernel: 'Kernel',
+  security: 'Security'
+};
 
 function escapeHtml(value) {
   return String(value ?? '')
@@ -99,10 +155,26 @@ function formatDate(iso) {
   return d.toISOString().slice(0, 10);
 }
 
+function observeReveals() {
+  if (!revealObserver) {
+    revealObserver = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible');
+        }
+      });
+    }, { threshold: 0.08, rootMargin: '0px 0px -24px 0px' });
+  }
+  document.querySelectorAll('.reveal:not(.is-visible)').forEach((el) => {
+    revealObserver.observe(el);
+  });
+}
+
 function updateStageReadout() {
   if (!stageReadout) return;
-  const label = state.material === 'wireframe' ? 'WIRE' : state.material.toUpperCase();
-  stageReadout.textContent = `${label} · ${state.explodePct}%`;
+  const matLabel = state.material === 'wireframe' ? 'WIRE' : state.material.toUpperCase();
+  const modelLabel = MODEL_LABELS[state.studioModel] || 'DX4 CORE';
+  stageReadout.textContent = `${modelLabel} · ${matLabel} · ${state.explodePct}%`;
 }
 
 function setExplodeUI(pct) {
@@ -128,6 +200,13 @@ function setWarpUI(val) {
   if (world) world.setWarpBoost(state.warpPct / 100);
 }
 
+function setZoomUI(val) {
+  state.zoomPct = Math.max(72, Math.min(145, Math.round(val)));
+  if (zoomSlider) zoomSlider.value = String(state.zoomPct);
+  if (zoomValue) zoomValue.textContent = `${(state.zoomPct / 100).toFixed(2).replace(/\.00$/, '.0')}x`;
+  if (world) world.setZoom(state.zoomPct / 100);
+}
+
 function setMaterialUI(mode) {
   const valid = ['titanium', 'obsidian', 'wireframe'].includes(mode) ? mode : 'titanium';
   state.material = valid;
@@ -140,12 +219,115 @@ function setMaterialUI(mode) {
   if (world) world.setMaterialMode(valid);
 }
 
+function setCameraPresetUI(preset) {
+  const valid = ['orbit', 'macro', 'top', 'side'].includes(preset) ? preset : 'orbit';
+  state.cameraPreset = valid;
+  if (studioCamPresets) {
+    studioCamPresets.querySelectorAll('[data-cam]').forEach((btn) => {
+      btn.classList.toggle('is-active', btn.dataset.cam === valid);
+    });
+  }
+  if (world) world.setCameraPreset(valid);
+}
+
+function setBloomUI(enabled) {
+  state.bloomEnabled = Boolean(enabled);
+  if (bloomToggleBtn) {
+    bloomToggleBtn.classList.toggle('is-active', state.bloomEnabled);
+    bloomToggleBtn.setAttribute('aria-pressed', String(state.bloomEnabled));
+    bloomToggleBtn.textContent = state.bloomEnabled ? 'Bloom On' : 'Bloom Off';
+  }
+  if (world) world.setBloomEnabled(state.bloomEnabled);
+}
+
+function setStudioModelUI(modelKey, shouldScroll = false) {
+  const valid = ['dx4', 'rfsuite', 'drone', 'sumobot'].includes(modelKey) ? modelKey : 'dx4';
+  state.studioModel = valid;
+  if (studioModelSwitcher) {
+    studioModelSwitcher.querySelectorAll('[data-model]').forEach((btn) => {
+      const active = btn.dataset.model === valid;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-selected', String(active));
+    });
+  }
+  renderStudioSpecs(valid);
+  updateStageReadout();
+  if (world) {
+    world.setStudioModel(valid);
+    if (valid !== 'dx4') {
+      state.lockedPart = null;
+      world.highlightPart(null);
+    }
+  }
+  if (shouldScroll) {
+    const el = document.getElementById('studio');
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+
+function renderStudioSpecs(modelKey) {
+  if (!studioSpecsEl) return;
+  const spec = state.studioModels.find((m) => m.key === modelKey) || state.studioModels[0];
+  if (!spec) {
+    studioSpecsEl.innerHTML = '';
+    return;
+  }
+  const isExternal = /^https?:\/\//i.test(spec.relatedHref || '');
+  studioSpecsEl.innerHTML = `
+    <div class="specs-head">
+      <div>
+        <p class="card-kicker mono">${escapeHtml(spec.subtitle)}</p>
+        <h3>${escapeHtml(spec.title)}</h3>
+      </div>
+      ${spec.relatedHref ? `
+        <a class="btn-glass small" href="${escapeHtml(spec.relatedHref)}" ${isExternal ? 'target="_blank" rel="noreferrer"' : ''}>
+          ${escapeHtml(spec.relatedLabel || 'Learn more')}
+        </a>
+      ` : ''}
+    </div>
+    <p class="specs-summary">${escapeHtml(spec.summary)}</p>
+    <div class="specs-grid">
+      ${(spec.specs || []).map((item) => `
+        <div class="spec-cell">
+          <span class="mono">${escapeHtml(item.label)}</span>
+          <strong>${escapeHtml(item.value)}</strong>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
 function syncBodyLock() {
   const locked =
     state.filmOpen ||
     certModal.classList.contains('is-open') ||
     mobileNav.classList.contains('is-open');
   document.body.classList.toggle('is-locked', locked);
+}
+
+function renderTelemetry() {
+  if (!heroTelemetryEl) return;
+  const t = state.telemetry;
+  const items = [
+    { label: 'PUBLIC REPOS', value: `${t.repos}+` },
+    { label: 'GITHUB STARS', value: `${t.stars}` },
+    { label: 'CORE DOMAINS', value: '04' },
+    { label: 'ACTIVE SINCE', value: `${t.since}` }
+  ];
+  heroTelemetryEl.innerHTML = items.map((item) => `
+    <div class="telemetry-cell">
+      <strong class="telemetry-value">${escapeHtml(item.value)}</strong>
+      <span class="telemetry-label mono">${escapeHtml(item.label)}</span>
+    </div>
+  `).join('');
+}
+
+function renderMarquee() {
+  if (!heroMarqueeEl) return;
+  const words = state.content.marquees?.primary || [];
+  if (!words.length) return;
+  const strip = words.map((w) => `<span>${escapeHtml(w)}</span><i aria-hidden="true">◆</i>`).join('');
+  heroMarqueeEl.innerHTML = `<div class="marquee-group">${strip}</div><div class="marquee-group" aria-hidden="true">${strip}</div>`;
 }
 
 function renderAbout() {
@@ -155,12 +337,15 @@ function renderAbout() {
   profileCard.innerHTML = `
     <div class="profile-head">
       <img class="profile-avatar" src="${escapeHtml(id.avatar)}" alt="DX4GREY logo" />
-      <div>
-        <h3>${escapeHtml(id.fullName)}</h3>
-        <p>${escapeHtml(id.handle)} · ${escapeHtml(id.location)}</p>
+      <div class="profile-meta">
+        <div class="profile-title-row">
+          <h3>${escapeHtml(id.fullName)}</h3>
+          <span class="status-pill mono">${escapeHtml(id.status || 'ACTIVE')}</span>
+        </div>
+        <p>${escapeHtml(id.handle)} · ${escapeHtml(id.coordinates || id.location)}</p>
       </div>
     </div>
-    ${id.bio.slice(0, 2).map((p) => `<p class="profile-bio">${escapeHtml(p)}</p>`).join('')}
+    ${(id.bio || []).map((p) => `<p class="profile-bio">${escapeHtml(p)}</p>`).join('')}
     <div class="meta-tags">
       <span class="tag">${escapeHtml(id.university)}</span>
       ${quickSkills.map((s) => `<span class="tag">${escapeHtml(s)}</span>`).join('')}
@@ -195,7 +380,7 @@ function renderAbout() {
     btn.addEventListener('pointerleave', () => {
       if (world) {
         world.highlightPart(state.lockedPart);
-        if (!state.lockedPart) world.setExplode(0);
+        if (!state.lockedPart) world.setExplode(state.explodePct / 100);
       }
     });
     btn.addEventListener('click', () => {
@@ -204,7 +389,7 @@ function renderAbout() {
         btn.classList.remove('is-active');
         if (world) {
           world.highlightPart(null);
-          world.setExplode(0);
+          world.setExplode(state.explodePct / 100);
         }
       } else {
         logoPhilosophyEl.querySelectorAll('.logo-item').forEach((b) => b.classList.remove('is-active'));
@@ -219,6 +404,42 @@ function renderAbout() {
     });
   });
 
+  if (pillarsGridEl && Array.isArray(id.pillars)) {
+    pillarsGridEl.innerHTML = id.pillars.map((p) => `
+      <article class="glass-card pillar-card reveal">
+        <span class="pillar-code mono">${escapeHtml(p.code)}</span>
+        <h3>${escapeHtml(p.title)}</h3>
+        <p>${escapeHtml(p.detail)}</p>
+        ${Array.isArray(p.tags) ? `
+          <div class="meta-tags compact">
+            ${p.tags.map((t) => `<span class="tag">${escapeHtml(t)}</span>`).join('')}
+          </div>
+        ` : ''}
+      </article>
+    `).join('');
+  }
+
+  if (stackMatrixEl && Array.isArray(state.content.stackMatrix)) {
+    stackMatrixEl.innerHTML = state.content.stackMatrix.map((grp) => `
+      <article class="glass-card stack-card reveal">
+        <p class="card-kicker mono">${escapeHtml(grp.group)}</p>
+        <div class="meta-tags compact">
+          ${(grp.items || []).map((item) => `<span class="tag">${escapeHtml(item)}</span>`).join('')}
+        </div>
+      </article>
+    `).join('');
+  }
+
+  if (workbenchStripEl && Array.isArray(id.workbench)) {
+    workbenchStripEl.innerHTML = id.workbench.map((wb) => `
+      <article class="glass-card workbench-card reveal">
+        <p class="card-kicker mono">${escapeHtml(wb.label)}</p>
+        <h4>${escapeHtml(wb.title)}</h4>
+        <p>${escapeHtml(wb.detail)}</p>
+      </article>
+    `).join('');
+  }
+
   setupLiteraryQuotes(id.literaryQuotes?.length ? id.literaryQuotes : [id.literaryQuote]);
 }
 
@@ -231,10 +452,16 @@ function pickRandomQuoteIndex(len, excludeIdx) {
   return next;
 }
 
+function updateQuoteMeta(idx, len) {
+  if (!quoteMetaEl) return;
+  quoteMetaEl.textContent = `${String(idx + 1).padStart(2, '0')} / ${String(len).padStart(2, '0')} · click quote to shuffle`;
+}
+
 function setupLiteraryQuotes(rawQuotes) {
   if (!literaryQuoteEl) return;
   const quotes = (Array.isArray(rawQuotes) ? rawQuotes : []).filter(Boolean);
   if (!quotes.length) return;
+  state.quoteCount = quotes.length;
 
   const STORAGE_KEY = 'dx4_last_quote';
   const ROTATE_MS = 9000;
@@ -260,6 +487,7 @@ function setupLiteraryQuotes(rawQuotes) {
   const showQuote = (idx, animate = true) => {
     state.quoteIndex = idx;
     saveIdx(idx);
+    updateQuoteMeta(idx, quotes.length);
     if (fadeTimeout) {
       clearTimeout(fadeTimeout);
       fadeTimeout = null;
@@ -310,7 +538,7 @@ function setupLiteraryQuotes(rawQuotes) {
   });
 }
 
-function renderStoryPills() {
+function renderStorySection() {
   storyPillsEl.innerHTML = state.storyScenes.map((sc, i) => `
     <button class="story-pill" type="button" data-act-idx="${i}">
       ${escapeHtml(sc.num)} ${escapeHtml(sc.short)}
@@ -320,6 +548,63 @@ function renderStoryPills() {
   storyPillsEl.querySelectorAll('[data-act-idx]').forEach((btn) => {
     btn.addEventListener('click', () => openCinemaFilm(Number(btn.dataset.actIdx), true));
   });
+
+  if (storyChaptersEl) {
+    storyChaptersEl.innerHTML = state.storyScenes.map((sc, i) => `
+      <article class="glass-card chapter-card reveal" data-preview-act="${i}">
+        <div>
+          <div class="chapter-top mono">
+            <span class="chapter-num">${escapeHtml(sc.num)} · ${escapeHtml(sc.era)}</span>
+            <span class="chapter-badge">${escapeHtml(sc.badge)}</span>
+          </div>
+          <h3>${escapeHtml(sc.headline)} <span class="muted">${escapeHtml(sc.headlineStroke)}</span></h3>
+          <p class="chapter-narrative">${escapeHtml(sc.narrative)}</p>
+          <p class="chapter-quote">“${escapeHtml(sc.quote)}”</p>
+        </div>
+        <div class="chapter-foot">
+          <div class="meta-tags compact">
+            ${(sc.tags || []).slice(0, 4).map((t) => `<span class="tag">${escapeHtml(t)}</span>`).join('')}
+          </div>
+          <button class="btn-glass small" type="button" data-act-idx="${i}">
+            <span aria-hidden="true">▶</span>
+            <span>Play Act ${escapeHtml(sc.num)}</span>
+          </button>
+        </div>
+      </article>
+    `).join('');
+
+    storyChaptersEl.querySelectorAll('[data-act-idx]').forEach((btn) => {
+      btn.addEventListener('click', () => openCinemaFilm(Number(btn.dataset.actIdx), true));
+    });
+
+    storyChaptersEl.querySelectorAll('[data-preview-act]').forEach((card) => {
+      const idx = Number(card.dataset.previewAct);
+      const sc = state.storyScenes[idx];
+      card.addEventListener('pointerenter', () => {
+        if (!world || !sc?.preset || state.filmOpen) return;
+        world.setWaveFrequency(sc.preset.wave / 100);
+        world.setWarpBoost(sc.preset.warp / 100);
+      });
+      card.addEventListener('pointerleave', () => {
+        if (!world || state.filmOpen) return;
+        world.setWaveFrequency(state.waveFreq / 100);
+        world.setWarpBoost(state.warpPct / 100);
+      });
+    });
+  }
+
+  if (timelineGridEl && Array.isArray(state.content.timeline)) {
+    timelineGridEl.innerHTML = state.content.timeline.map((item) => `
+      <article class="glass-card timeline-card reveal">
+        <div class="timeline-head mono">
+          <span class="timeline-year">${escapeHtml(item.year)}</span>
+          <span class="timeline-tag">${escapeHtml(item.tag)}</span>
+        </div>
+        <h3>${escapeHtml(item.title)}</h3>
+        <p>${escapeHtml(item.detail)}</p>
+      </article>
+    `).join('');
+  }
 }
 
 function renderCinemaTimeline() {
@@ -459,16 +744,99 @@ function toggleCinemaPlay() {
   cinemaPlayBtn.textContent = state.filmPlaying ? 'Pause' : 'Play';
 }
 
+function renderProjectFilters() {
+  if (!projectFiltersEl) return;
+  const counts = { all: state.projects.length };
+  state.projects.forEach((p) => {
+    const c = p.category || 'systems';
+    counts[c] = (counts[c] || 0) + 1;
+  });
+
+  const keys = ['all', 'systems', 'embedded', 'kernel', 'security'].filter((k) => k === 'all' || counts[k]);
+  projectFiltersEl.innerHTML = keys.map((k) => `
+    <button
+      class="filter-pill mono ${state.activeProjectFilter === k ? 'is-active' : ''}"
+      type="button"
+      role="tab"
+      aria-selected="${String(state.activeProjectFilter === k)}"
+      data-filter="${escapeHtml(k)}"
+    >
+      ${escapeHtml(CATEGORY_LABELS[k] || k)} <span>${escapeHtml(counts[k] || 0)}</span>
+    </button>
+  `).join('');
+
+  projectFiltersEl.querySelectorAll('[data-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.activeProjectFilter = btn.dataset.filter || 'all';
+      renderProjectFilters();
+      renderProjects();
+    });
+  });
+}
+
 function renderProjects() {
-  const list = state.projects.slice(0, FEATURED_COUNT);
-  projectsGrid.innerHTML = list.map((p) => `
+  const filter = state.activeProjectFilter;
+  const filtered = filter === 'all'
+    ? state.projects
+    : state.projects.filter((p) => p.category === filter);
+
+  // Flagship spotlight cards when viewing All or matching category
+  const featuredList = filtered.filter((p) => p.featured);
+  if (projectsFeaturedEl) {
+    if (featuredList.length > 0) {
+      projectsFeaturedEl.hidden = false;
+      projectsFeaturedEl.innerHTML = featuredList.map((p) => `
+        <a class="glass-card featured-card reveal is-visible" href="${escapeHtml(p.url)}" target="_blank" rel="noreferrer">
+          <div>
+            <div class="featured-kicker mono">
+              <span>SPOTLIGHT · ${escapeHtml((CATEGORY_LABELS[p.category] || p.category || 'SYSTEMS').toUpperCase())}</span>
+              <span class="status-pill">${escapeHtml(p.status || 'ACTIVE')}</span>
+            </div>
+            <div class="project-top">
+              <h3 class="project-name large">${escapeHtml(p.name)}</h3>
+              <span class="tag">${escapeHtml(p.language || 'Code')}</span>
+            </div>
+            <p class="project-desc">${escapeHtml(p.description)}</p>
+            ${Array.isArray(p.highlights) && p.highlights.length ? `
+              <ul class="bullet-list">
+                ${p.highlights.map((h) => `<li>${escapeHtml(h)}</li>`).join('')}
+              </ul>
+            ` : ''}
+          </div>
+          <div class="project-foot">
+            <span>${escapeHtml(p.role || 'Developer')} · ★ ${escapeHtml(p.stars)} · ${escapeHtml(formatDate(p.updatedAt))}</span>
+            <span>Open repo ↗</span>
+          </div>
+        </a>
+      `).join('');
+    } else {
+      projectsFeaturedEl.hidden = true;
+      projectsFeaturedEl.innerHTML = '';
+    }
+  }
+
+  // Remaining projects in grid (don't duplicate spotlighted ones on 'all')
+  const gridList = filter === 'all'
+    ? filtered.filter((p) => !p.featured)
+    : filtered;
+
+  projectsGrid.innerHTML = gridList.map((p) => `
     <a class="glass-card project-card reveal is-visible" href="${escapeHtml(p.url)}" target="_blank" rel="noreferrer">
       <div>
+        <div class="project-kicker mono">
+          <span>${escapeHtml((CATEGORY_LABELS[p.category] || p.category || 'CODE').toUpperCase())}</span>
+          <span>${escapeHtml(p.status || '')}</span>
+        </div>
         <div class="project-top">
           <h3 class="project-name">${escapeHtml(p.name)}</h3>
           <span class="tag">${escapeHtml(p.language || 'Code')}</span>
         </div>
         <p class="project-desc">${escapeHtml(p.description)}</p>
+        ${Array.isArray(p.highlights) && p.highlights.length ? `
+          <ul class="bullet-list compact">
+            ${p.highlights.slice(0, 2).map((h) => `<li>${escapeHtml(h)}</li>`).join('')}
+          </ul>
+        ` : ''}
       </div>
       <div class="project-foot">
         <span>★ ${escapeHtml(p.stars)} · ${escapeHtml(formatDate(p.updatedAt))}</span>
@@ -478,6 +846,33 @@ function renderProjects() {
   `).join('');
 
   reposAllLink.href = state.content.links.repositories;
+}
+
+function renderMoreRepos() {
+  if (!moreReposSection || !moreReposGrid) return;
+  if (!state.moreRepos.length) {
+    moreReposSection.hidden = true;
+    return;
+  }
+  moreReposSection.hidden = false;
+  moreReposGrid.hidden = !state.moreReposExpanded;
+  if (moreReposToggle) {
+    moreReposToggle.textContent = state.moreReposExpanded ? 'Collapse' : `Expand (${state.moreRepos.length})`;
+    moreReposToggle.setAttribute('aria-expanded', String(state.moreReposExpanded));
+  }
+  moreReposGrid.innerHTML = state.moreRepos.map((r) => `
+    <a class="glass-card mini-repo-card" href="${escapeHtml(r.url)}" target="_blank" rel="noreferrer">
+      <div class="mini-repo-top">
+        <strong>${escapeHtml(r.name)}</strong>
+        <span class="mono muted">${escapeHtml(r.language || 'Code')}</span>
+      </div>
+      <p>${escapeHtml(r.description || 'Public experiment repository on GitHub.')}</p>
+      <div class="mini-repo-foot mono">
+        <span>★ ${escapeHtml(r.stars)}</span>
+        <span>${escapeHtml(formatDate(r.updatedAt))}</span>
+      </div>
+    </a>
+  `).join('');
 }
 
 function renderCertificates() {
@@ -490,12 +885,22 @@ function renderCertificates() {
         <p class="card-kicker mono">${escapeHtml(c.issuer)}</p>
         <h3>${escapeHtml(c.title)}</h3>
         <p>${escapeHtml(c.description)}</p>
+        ${Array.isArray(c.highlights) && c.highlights.length ? `
+          <ul class="bullet-list compact cert-bullets">
+            ${c.highlights.map((h) => `<li>${escapeHtml(h)}</li>`).join('')}
+          </ul>
+        ` : ''}
         <div class="cert-meta-row mono">
           <span>ISSUED <b>${escapeHtml(formatDate(c.date))}</b></span>
           <span>ID <b>${escapeHtml(c.credentialId || 'N/A')}</b></span>
         </div>
         <div class="cert-actions">
           <button class="btn-primary small" type="button" data-cert-idx="${idx}">Inspect</button>
+          ${c.studioModel ? `
+            <button class="btn-glass small" type="button" data-jump-model="${escapeHtml(c.studioModel)}">
+              Inspect in 3D Studio
+            </button>
+          ` : ''}
           <a class="btn-glass small" href="${escapeHtml(c.pdf || c.image)}" target="_blank" rel="noreferrer">Open PDF ↗</a>
         </div>
       </div>
@@ -504,6 +909,13 @@ function renderCertificates() {
 
   certsList.querySelectorAll('[data-cert-idx]').forEach((btn) => {
     btn.addEventListener('click', () => openCertModal(Number(btn.dataset.certIdx)));
+  });
+
+  certsList.querySelectorAll('[data-jump-model]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      setStudioModelUI(btn.dataset.jumpModel, true);
+      if (world) world.pulseRipple();
+    });
   });
 }
 
@@ -579,36 +991,67 @@ function setupScroll() {
     window.visualViewport.addEventListener('resize', update, { passive: true });
   }
   update();
-
-  const observer = new IntersectionObserver((entries) => {
-    entries.forEach((entry) => {
-      if (entry.isIntersecting) entry.target.classList.add('is-visible');
-    });
-  }, { threshold: 0.12 });
-  document.querySelectorAll('.reveal').forEach((el) => observer.observe(el));
+  observeReveals();
 }
 
-async function enrichRepos() {
+async function enrichFromGitHub() {
   try {
-    const res = await fetch(`https://api.github.com/users/${GITHUB_USER}/repos?per_page=100&sort=updated`, {
-      headers: { Accept: 'application/vnd.github+json' }
-    });
-    if (!res.ok) return;
-    const repos = await res.json();
-    const map = new Map(repos.map((r) => [r.name.toLowerCase(), r]));
-    state.projects = state.projects.map((p) => {
-      const live = map.get(p.name.toLowerCase());
-      if (!live) return p;
-      return {
-        ...p,
-        stars: live.stargazers_count ?? p.stars,
-        language: live.language || p.language,
-        description: live.description || p.description,
-        updatedAt: live.updated_at || p.updatedAt,
-        url: live.html_url || p.url
-      };
-    });
-    renderProjects();
+    const [userRes, reposRes] = await Promise.all([
+      fetch(`https://api.github.com/users/${GITHUB_USER}`, {
+        headers: { Accept: 'application/vnd.github+json' }
+      }),
+      fetch(`https://api.github.com/users/${GITHUB_USER}/repos?per_page=100&sort=updated`, {
+        headers: { Accept: 'application/vnd.github+json' }
+      })
+    ]);
+
+    if (userRes.ok) {
+      const user = await userRes.json();
+      if (typeof user.public_repos === 'number') state.telemetry.repos = user.public_repos;
+      if (typeof user.followers === 'number') state.telemetry.followers = user.followers;
+    }
+
+    if (reposRes.ok) {
+      const repos = await reposRes.json();
+      if (Array.isArray(repos)) {
+        const totalStars = repos.reduce((sum, r) => sum + (Number(r.stargazers_count) || 0), 0);
+        if (totalStars > 0) state.telemetry.stars = totalStars;
+
+        const map = new Map(repos.map((r) => [r.name.toLowerCase(), r]));
+        const curatedKeys = new Set(state.projects.map((p) => p.name.toLowerCase()));
+
+        state.projects = state.projects.map((p) => {
+          const live = map.get(p.name.toLowerCase());
+          if (!live) return p;
+          return {
+            ...p,
+            stars: live.stargazers_count ?? p.stars,
+            language: live.language || p.language,
+            description: live.description || p.description,
+            updatedAt: live.updated_at || p.updatedAt,
+            url: live.html_url || p.url
+          };
+        });
+
+        state.moreRepos = repos
+          .filter((r) => !r.fork && !curatedKeys.has(r.name.toLowerCase()))
+          .slice(0, 8)
+          .map((r) => ({
+            name: r.name,
+            language: r.language,
+            description: r.description,
+            stars: r.stargazers_count || 0,
+            updatedAt: r.updated_at,
+            url: r.html_url
+          }));
+
+        renderProjectFilters();
+        renderProjects();
+        renderMoreRepos();
+      }
+    }
+
+    renderTelemetry();
   } catch {
     // Keep curated fallback silently
   }
@@ -618,6 +1061,9 @@ function bindEvents() {
   filmNavBtn.addEventListener('click', () => openCinemaFilm(0, true));
   heroFilmBtn.addEventListener('click', () => openCinemaFilm(0, true));
   storyWatchBtn.addEventListener('click', () => openCinemaFilm(0, true));
+  if (mobileFilmBtn) {
+    mobileFilmBtn.addEventListener('click', () => openCinemaFilm(0, true));
+  }
 
   cinemaExitBtn.addEventListener('click', closeCinemaFilm);
   cinemaReplayBtn.addEventListener('click', () => {
@@ -630,6 +1076,22 @@ function bindEvents() {
   cinemaPrevBtn.addEventListener('click', () => setCinemaAct(state.filmAct - 1, true));
   cinemaNextBtn.addEventListener('click', () => setCinemaAct(state.filmAct + 1, true));
 
+  if (studioModelSwitcher) {
+    studioModelSwitcher.querySelectorAll('[data-model]').forEach((btn) => {
+      btn.addEventListener('click', () => setStudioModelUI(btn.dataset.model, false));
+    });
+  }
+
+  if (studioCamPresets) {
+    studioCamPresets.querySelectorAll('[data-cam]').forEach((btn) => {
+      btn.addEventListener('click', () => setCameraPresetUI(btn.dataset.cam));
+    });
+  }
+
+  if (bloomToggleBtn) {
+    bloomToggleBtn.addEventListener('click', () => setBloomUI(!state.bloomEnabled));
+  }
+
   if (explodeSlider) {
     explodeSlider.addEventListener('input', () => {
       state.lockedPart = null;
@@ -639,6 +1101,8 @@ function bindEvents() {
   }
   if (waveSlider) waveSlider.addEventListener('input', () => setWaveUI(Number(waveSlider.value)));
   if (warpSlider) warpSlider.addEventListener('input', () => setWarpUI(Number(warpSlider.value)));
+  if (zoomSlider) zoomSlider.addEventListener('input', () => setZoomUI(Number(zoomSlider.value)));
+
   if (materialSwitcher) {
     materialSwitcher.querySelectorAll('.seg-btn').forEach((btn) => {
       btn.addEventListener('click', () => setMaterialUI(btn.dataset.material));
@@ -652,11 +1116,20 @@ function bindEvents() {
       setExplodeUI(0);
       setWaveUI(100);
       setWarpUI(100);
+      setZoomUI(100);
+      setCameraPresetUI('orbit');
       setMaterialUI('titanium');
       if (world) {
         world.highlightPart(null);
         world.resetRotation();
       }
+    });
+  }
+
+  if (moreReposToggle) {
+    moreReposToggle.addEventListener('click', () => {
+      state.moreReposExpanded = !state.moreReposExpanded;
+      renderMoreRepos();
     });
   }
 
@@ -697,15 +1170,23 @@ async function init() {
     ]);
     state.content = await contentRes.json();
     state.certificates = await certsRes.json();
-    state.projects = [...state.content.projects];
+    state.projects = [...(state.content.projects || [])];
     state.storyScenes = [...(state.content.storyScenes || [])];
+    state.studioModels = [...(state.content.studioModels || [])];
+    if (state.content.identity?.telemetry) {
+      state.telemetry = { ...state.telemetry, ...state.content.identity.telemetry };
+    }
   } catch {
     return;
   }
 
+  renderTelemetry();
+  renderMarquee();
   renderAbout();
-  renderStoryPills();
+  renderStorySection();
   renderCinemaTimeline();
+  renderStudioSpecs(state.studioModel);
+  renderProjectFilters();
   renderProjects();
   renderCertificates();
   renderLinks();
@@ -713,12 +1194,26 @@ async function init() {
 
   try {
     world = createSpatialWorld(canvas);
+    world.setBloomEnabled(state.bloomEnabled);
+    setBloomUI(state.bloomEnabled);
+    world.onInspectPart((info) => {
+      if (!stageInspectText || !stageInspectHud) return;
+      if (info && info.label) {
+        stageInspectHud.classList.add('is-inspecting');
+        stageInspectText.textContent = info.detail
+          ? `${info.label} — ${info.detail}`
+          : info.label;
+      } else {
+        stageInspectHud.classList.remove('is-inspecting');
+        stageInspectText.textContent = 'Drag 360° to orbit · Hover parts to inspect';
+      }
+    });
   } catch {
     // Graceful fallback keeps dark editorial layout intact
   }
 
   setupScroll();
-  enrichRepos();
+  enrichFromGitHub();
 }
 
 init();

@@ -1,20 +1,32 @@
 [
   {
     "title": "Technoskill 2.0: Build & Fly Your Own Mini RC Drone",
-    "issuer": "UNIVERSITAS INDONESIA / PIPTEK IME FTUI",
+    "issuer": "UNIVERSITY OF INDONESIA / PIPTEK IME FTUI",
     "date": "2026-11-28",
     "credentialId": "484/S/PIPTEK/IME-FTUI/XII/2026",
     "description": "Certificate of participation awarded to Muhammad Dani Setiawan as a participant in Workshop & Competition Technoskill 2.0 \"Build & Fly Your Own Mini RC Drone\", held by PIPTEK IME FTUI in Depok on 21 & 28 November 2026.",
+    "studioModel": "drone",
+    "highlights": [
+      "Assembled and calibrated a compact X-frame mini RC quadcopter build",
+      "Configured flight control responsiveness and balanced motor thrust during trials",
+      "Competed live across the two-day PIPTEK IME FTUI workshop and flight event in Depok"
+    ],
     "type": "pdf",
     "image": "assets/certificates/technoskill-drone.png",
     "pdf": "assets/certificates/technoskill-drone.pdf"
   },
   {
     "title": "Technocorner 2026: Sumobot RC",
-    "issuer": "UNIVERSITAS GADJAH MADA / KMTETI",
+    "issuer": "GADJAH MADA UNIVERSITY / KMTETI",
     "date": "2026-06-27",
     "credentialId": "NOT SPECIFIED ON PDF",
     "description": "Certificate of participation awarded to Muhammad Dani Setiawan for participating in the Sumobot RC category at Technocorner UGM 2026.",
+    "studioModel": "sumobot",
+    "highlights": [
+      "Engineered RC Sumobot firmware and motor control logic for arena maneuvering",
+      "Integrated low-clearance wedge geometry with high-grip drive wheel traction",
+      "Represented hands-on competitive robotics craft at Technocorner UGM 2026"
+    ],
     "type": "pdf",
     "image": "assets/certificates/techno-sertif.png",
     "pdf": "assets/certificates/techno-sertif.pdf"
