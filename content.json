@@ -2,35 +2,48 @@
   "meta": {
     "brand": "DX4GREY",
     "title": "DX4GREY | The Grey Space",
-    "description": "The Grey Space: Editorial interactive 3D portfolio of Muhammad Dani Setiawan (DX4GREY). Backend developer, system tweaking, Linux kernels, embedded RF hardware, and robotics."
+    "description": "The Grey Space: Kinetic typographic and deep-space 3D portfolio of Muhammad Dani Setiawan (DX4GREY). Backend developer, Linux kernel tweaking, embedded RF hardware, and robotics."
   },
   "identity": {
     "fullName": "Muhammad Dani Setiawan",
     "handle": "@DX4GREY",
     "location": "Indonesia",
+    "coordinates": "INDONESIA · UNTIRTA · 06°S 106°E",
     "university": "Sultan Ageng Tirtayasa University (UNTIRTA)",
     "role": "Backend Developer | System Tweaking",
+    "status": "OPEN TO COLLABORATION",
     "avatar": "https://avatars.githubusercontent.com/u/139307763?s=256&v=4",
+    "telemetry": {
+      "repos": 67,
+      "stars": 80,
+      "followers": 26,
+      "since": "2023"
+    },
     "bio": [
-      "I am Muhammad Dani Setiawan, a developer from Indonesia studying at Sultan Ageng Tirtayasa University (UNTIRTA). I gravitate toward what happens beneath the surface: backend architecture, Linux and Android kernels, embedded RF hardware, robotics, and responsible security research.",
-      "Most of my projects begin as quiet experiments, refined through hardware testing, disciplined iteration, and open-source craft. Drag the 3D mark to inspect its geometry, separate its layers, and explore the work below."
+      "I am Muhammad Dani Setiawan, a developer and engineering student from Indonesia at Sultan Ageng Tirtayasa University (UNTIRTA). I work in the quiet margin between software and silicon: backend services, Linux and Android kernels, wireless RF instrumentation, and competitive robotics.",
+      "Rather than treating layers as black boxes, I prefer opening the casing to watch how packets, processes, memory, and radio waves actually behave. That curiosity has carried my work from Android chroot managers and custom NetHunter kernels to dual-radio 2.4 GHz spectrum analyzers and RC Sumobot rigs.",
+      "Most of my repositories begin as focused solo experiments, documented and sharpened through real hardware tests. Good engineering, like good living, respects restraint: build what matters, know your boundaries, and leave noise outside the frame."
     ],
     "pillars": [
       {
-        "title": "Backend & CLI",
-        "stack": "C++20, Python, JavaScript, Kotlin, automation and developer tooling"
+        "code": "01",
+        "title": "Backend & CLI Architecture",
+        "detail": "Designing lean services, automation utilities, and terminal-native software in C++20, Python, Kotlin, and JavaScript with safe, predictable defaults."
       },
       {
-        "title": "Linux & Kernel",
-        "stack": "Custom Android and NetHunter kernels, chroot and PTY systems, sysfs tuning"
+        "code": "02",
+        "title": "Linux & Android Kernels",
+        "detail": "Building custom Android NetHunter kernels with qcacld-3.0 frame injection, KernelSU integration, native PTY chroot managers, and sysfs tuning."
       },
       {
-        "title": "Embedded & RF",
-        "stack": "ESP32-S3, ESP8266, nRF24L01+, 2.4 GHz spectrum analysis, Sumobot RC"
+        "code": "03",
+        "title": "Embedded Systems & RF",
+        "detail": "Crafting ESP32-S3, ESP8266, and nRF24L01+ hardware tools, 2.4 GHz spectrum waterfall visualizers, RC Sumobot control logic, and mini drone builds."
       },
       {
+        "code": "04",
         "title": "Security Research",
-        "stack": "Wireless auditing concepts, packet and network analysis, defensive craft"
+        "detail": "Studying wireless protocol behavior, packet diagnostics, memory inspection tooling, and responsible defensive engineering."
       }
     ],
     "namePhilosophy": [
@@ -79,6 +92,167 @@
     ],
     "literaryQuote": "Between light and shadow lies the grey, where wonder and ruin meet, and restraint chooses what remains undone."
   },
+  "stackMatrix": [
+    {
+      "group": "Languages",
+      "items": ["C", "C++20", "Kotlin", "Python", "Java", "JavaScript", "Bash"]
+    },
+    {
+      "group": "Systems & Kernel",
+      "items": ["Linux Kernel", "Android NDK / JNI", "PTY & Chroot", "sysfs Tuning", "KernelSU", "NetHunter"]
+    },
+    {
+      "group": "Hardware & RF",
+      "items": ["ESP32-S3", "ESP8266", "nRF24L01+", "2.4 GHz Spectrum", "Sumobot RC", "Mini RC Drone"]
+    },
+    {
+      "group": "Tooling & Web",
+      "items": ["Git", "Docker", "Flask", "FastAPI", "Termux", "WebGL / Three.js"]
+    }
+  ],
+  "storyScenes": [
+    {
+      "num": "01",
+      "short": "SD",
+      "era": "GRADE 6 SD",
+      "badge": "THE SPARK",
+      "headline": "A Threat That",
+      "headlineStroke": "Sparked Curiosity.",
+      "quote": "Keep playing on that phone and I will send a virus to it.",
+      "beats": [
+        "Grade 6 SD. Playing nonstop on my father's phone brought a warning: 'I will send a virus to it.'",
+        "Instead of stepping back, curiosity lit up. How does sending a virus actually work?"
+      ],
+      "narrative": "Back in 6th grade, playing nonstop on my father's phone triggered a warning about sending a virus. Instead of stepping back, one question took over my head: how does something like that actually work?",
+      "tags": ["Grade 6 SD", "Father's Phone", "First Question", "Curiosity"],
+      "preset": { "material": "obsidian", "explode": 0, "warp": 65, "wave": 70, "pulse": false }
+    },
+    {
+      "num": "02",
+      "short": "SMP",
+      "era": "GRADE 7 SMP",
+      "badge": "TERMUX",
+      "headline": "First Door Into",
+      "headlineStroke": "The Terminal.",
+      "quote": "One YouTube video, one GitHub Python script, and a black terminal screen.",
+      "beats": [
+        "Grade 7 SMP. One YouTube video led me to a Python script hosted on GitHub.",
+        "Following it opened Termux on Android, my very first door into a command line."
+      ],
+      "narrative": "In 7th grade, chasing that curiosity led me to a YouTube video pointing to a Python trojan script hosted on GitHub. Following the steps introduced me to Termux on Android, my very first encounter with a real command line.",
+      "tags": ["Grade 7 SMP", "YouTube", "GitHub", "Python", "Termux"],
+      "preset": { "material": "wireframe", "explode": 28, "warp": 105, "wave": 110, "pulse": true }
+    },
+    {
+      "num": "03",
+      "short": "COVID",
+      "era": "COVID ERA",
+      "badge": "SHELL BASH",
+      "headline": "Lockdown &",
+      "headlineStroke": "Script Addiction.",
+      "quote": "Stuck indoors, tearing scripts apart line by line until Bash felt like second nature.",
+      "beats": [
+        "COVID lockdown kept me home full-time, tearing scripts apart line by line.",
+        "Shell Bash became my first programming language, and writing scripts became an addiction."
+      ],
+      "narrative": "When COVID kept everyone home full-time, curiosity turned into daily discipline. I dissected scripts to understand every line, learned Shell Bash as my first programming language, and wrote Bash scripts until I was completely hooked.",
+      "tags": ["Stay At Home", "Reverse Reading", "Shell Bash", "First Language"],
+      "preset": { "material": "wireframe", "explode": 58, "warp": 145, "wave": 145, "pulse": true }
+    },
+    {
+      "num": "04",
+      "short": "AIDE",
+      "era": "ANDROID DEV",
+      "badge": "SKETCHWARE TO AIDE",
+      "headline": "Outgrowing",
+      "headlineStroke": "Visual Blocks.",
+      "quote": "When drag-and-drop felt too narrow, real code became freedom.",
+      "beats": [
+        "I tried Sketchware to build Android apps, until visual blocks felt too narrow.",
+        "So I broke out into AIDE and committed to writing real Android code by hand."
+      ],
+      "narrative": "Eager to build Android apps directly from my phone, I started with Sketchware. Quickly feeling boxed in by visual blocks, I moved to AIDE and committed to writing genuine Android development code by hand.",
+      "tags": ["Sketchware", "AIDE", "Android Dev", "Code By Hand"],
+      "preset": { "material": "obsidian", "explode": 36, "warp": 160, "wave": 125, "pulse": false }
+    },
+    {
+      "num": "05",
+      "short": "LINUX",
+      "era": "EARLY SMA",
+      "badge": "LINUX AWAKENING",
+      "headline": "The Moment",
+      "headlineStroke": "Everything Changed.",
+      "quote": "Stepping into Linux changed my trajectory forever.",
+      "beats": [
+        "Early SMA. Stepping into Linux rewired how I understood computers forever.",
+        "I launched DX4GREY on GitHub, explored hacking, and mastered multiple languages."
+      ],
+      "narrative": "Entering high school, I jumped headfirst into the Linux world. Tweaking Linux internals rewired how I saw technology: I launched my DX4GREY GitHub profile, dove into ethical hacking, and rapidly expanded across multiple programming languages.",
+      "tags": ["Early SMA", "Linux", "DX4GREY GitHub", "Ethical Hacking", "Multi-Language"],
+      "preset": { "material": "titanium", "explode": 86, "warp": 255, "wave": 185, "pulse": true }
+    },
+    {
+      "num": "06",
+      "short": "NOW",
+      "era": "SMA TO NOW",
+      "badge": "DEDICATION",
+      "headline": "GitHub, Hardware",
+      "headlineStroke": "& The Grey Space.",
+      "quote": "Every experiment dedicated to open source, kernels, RF waves, and robotics.",
+      "beats": [
+        "From early SMA to UNTIRTA today, every chapter lives on GitHub.",
+        "chlinux, nizaw, NetHunter kernels, 2.4 GHz RF labs, Sumobot RC, and Mini RC Drones."
+      ],
+      "narrative": "From early high school to Sultan Ageng Tirtayasa University (UNTIRTA) today, I dedicated my journey to GitHub and hands-on research: chlinux, nizaw, custom NetHunter kernels, 2.4 GHz RF analyzers, Sumobot RC, and Mini RC Drones.",
+      "tags": ["UNTIRTA", "Open Source", "Kernels", "RF Hardware", "Robotics"],
+      "preset": { "material": "titanium", "explode": 16, "warp": 110, "wave": 100, "pulse": true }
+    }
+  ],
+  "timeline": [
+    {
+      "year": "2023",
+      "tag": "ORIGIN ORBIT",
+      "title": "First Public Repositories & Tooling",
+      "detail": "Launched the DX4GREY GitHub profile in July 2023, publishing foundational Python, Shell, and C automation scripts along with early network exploration tools."
+    },
+    {
+      "year": "2024",
+      "tag": "WIRELESS & MCU",
+      "title": "Microcontrollers & Standalone Wi-Fi Tools",
+      "detail": "Shifted deeper into embedded hardware with esp8266_wifitools and Python wireless utilities, bridging raw RF concepts with compact microcontroller firmware."
+    },
+    {
+      "year": "2025",
+      "tag": "LOW-LEVEL CRAFT",
+      "title": "Kernel Drivers, sysfs & Memory Utilities",
+      "detail": "Explored Linux internals, custom Wi-Fi kernel driver builds (rtl8188eus, qcacld-3.0), root charging controls (set-charge-current), and CLI memory inspection (hackbyte)."
+    },
+    {
+      "year": "2026",
+      "tag": "FULL-SPECTRUM",
+      "title": "Systems, RF Lab, Robotics & Aerial Craft",
+      "detail": "Shipped chlinux (Android root Linux chroot & native PTY), nizaw (C++20 CLI framework), esp32_rfsuite (dual nRF24L01+ 2.4 GHz analyzer), kernel_xiaomi_beryllium (Linux 4.19 NetHunter), plus Technocorner UGM 2026 Sumobot RC and Technoskill 2.0 Mini RC Drone."
+    }
+  ],
+  "marquees": {
+    "primary": [
+      "BACKEND ARCHITECTURE",
+      "LINUX KERNELS",
+      "2.4 GHZ RF SPECTRUM",
+      "SUMOBOT RC",
+      "MINI RC DRONE",
+      "THE GREY SPACE",
+      "OPEN SOURCE CRAFT"
+    ],
+    "secondary": [
+      "MUHAMMAD DANI SETIAWAN",
+      "DIRECT XPLOIT 4 GREY",
+      "SYSTEM TWEAKING",
+      "ESP32-S3 & NRF24L01+",
+      "ANDROID CHROOT & PTY",
+      "UNTIRTA INDONESIA"
+    ]
+  },
   "projects": [
     {
       "name": "chlinux",
@@ -102,7 +276,7 @@
       "name": "esp32_rfsuite",
       "category": "embedded",
       "language": "C++",
-      "description": "ESP32-S3 dual nRF24L01+ 2.4 GHz RF analyzer with spectrum scanning, waterfall visualization, and live hardware diagnostics.",
+      "description": "ESP32-S3 dual nRF24L01+ 2.4 GHz RF analyzer with spectrum scanning, waterfall visualization, event detection, and live hardware diagnostics.",
       "url": "https://github.com/DX4GREY/esp32_rfsuite",
       "stars": 3,
       "updatedAt": "2026-10-09"
@@ -117,19 +291,37 @@
       "updatedAt": "2024-03-19"
     },
     {
+      "name": "AirHack-Project",
+      "category": "security",
+      "language": "Java",
+      "description": "Android Wi-Fi penetration testing utility exploring wireless diagnostics and auditing workflows.",
+      "url": "https://github.com/DX4GREY/AirHack-Project",
+      "stars": 20,
+      "updatedAt": "2026-10-04"
+    },
+    {
       "name": "kernel_xiaomi_beryllium",
       "category": "kernel",
       "language": "C",
-      "description": "Linux 4.19 NetHunter kernel for Poco F1 (beryllium) with qcacld-3.0 frame injection, monitor mode, and KernelSU.",
+      "description": "Linux 4.19 NetHunter kernel for Poco F1 (beryllium) with qcacld-3.0 frame injection, monitor mode, external adapter support, and KernelSU.",
       "url": "https://github.com/DX4GREY/kernel_xiaomi_beryllium",
       "stars": 2,
       "updatedAt": "2026-11-12"
     },
     {
+      "name": "tictactoe_tui",
+      "category": "systems",
+      "language": "C++",
+      "description": "Zero-dependency C++17 terminal game featuring an ANSI/termios TUI, 4-level AI opponent, and authoritative TCP matchmaking server.",
+      "url": "https://github.com/DX4GREY/tictactoe_tui",
+      "stars": 0,
+      "updatedAt": "2026-11-30"
+    },
+    {
       "name": "SUMOBOT",
       "category": "embedded",
       "language": "C++",
-      "description": "RC Sumobot firmware and control logic crafted for competitive robotics.",
+      "description": "RC Sumobot firmware and motor control logic crafted for competitive robotics.",
       "url": "https://github.com/DX4GREY/SUMOBOT",
       "stars": 1,
       "updatedAt": "2026-09-29"
