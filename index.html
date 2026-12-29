@@ -223,51 +223,77 @@
           </div>
         </div>
 
-        <div class="studio-stage" data-drag-stage aria-label="Interactive 3D viewport stage">
-          <span class="reticle tl" aria-hidden="true"></span>
-          <span class="reticle tr" aria-hidden="true"></span>
-          <span class="reticle bl" aria-hidden="true"></span>
-          <span class="reticle br" aria-hidden="true"></span>
-          <div id="stage-inspect-hud" class="stage-inspect-hud mono" aria-live="polite">
-            <span class="hud-dot" aria-hidden="true"></span>
-            <span id="stage-inspect-text">Drag 360° to orbit · Hover parts to inspect</span>
-          </div>
-        </div>
+        <div class="studio-cockpit">
+          <div class="studio-stage" data-drag-stage aria-label="Interactive 3D viewport stage">
+            <span class="reticle tl" aria-hidden="true"></span>
+            <span class="reticle tr" aria-hidden="true"></span>
+            <span class="reticle bl" aria-hidden="true"></span>
+            <span class="reticle br" aria-hidden="true"></span>
 
-        <div class="glass-card studio-dock reveal" role="region" aria-label="3D Studio Controls">
-          <div class="control-group">
-            <div class="control-label mono"><span>Explode</span><b id="explode-value">0%</b></div>
-            <input id="explode-slider" type="range" min="0" max="100" step="1" value="0" aria-label="Explode 3D layers" />
-          </div>
+            <div class="stage-quick-bar mono" role="group" aria-label="Viewport quick actions">
+              <button id="stage-zoom-in" class="quick-btn" type="button" title="Zoom in" aria-label="Zoom in">+</button>
+              <button id="stage-zoom-out" class="quick-btn" type="button" title="Zoom out" aria-label="Zoom out">−</button>
+              <button id="stage-autospin-btn" class="quick-btn is-active" type="button" aria-pressed="true" title="Toggle auto-spin">Spin</button>
+              <button id="stage-explode-toggle" class="quick-btn" type="button" aria-pressed="false" title="Toggle exploded view (E)">Explode</button>
+            </div>
 
-          <div class="control-group">
-            <div class="control-label mono"><span>Wave</span><b id="wave-value">2.400 GHz</b></div>
-            <input id="wave-slider" type="range" min="40" max="240" step="5" value="100" aria-label="RF wave frequency" />
-          </div>
+            <div id="stage-float-tip" class="stage-float-tip mono" hidden aria-hidden="true">
+              <strong id="stage-float-title"></strong>
+              <span id="stage-float-detail"></span>
+            </div>
 
-          <div class="control-group">
-            <div class="control-label mono"><span>Warp</span><b id="warp-value">1.0x</b></div>
-            <input id="warp-slider" type="range" min="30" max="320" step="10" value="100" aria-label="Starfield warp speed" />
-          </div>
-
-          <div class="control-group">
-            <div class="control-label mono"><span>Zoom</span><b id="zoom-value">1.0x</b></div>
-            <input id="zoom-slider" type="range" min="72" max="145" step="1" value="100" aria-label="3D camera zoom" />
-          </div>
-
-          <div class="control-group">
-            <div class="control-label mono"><span>Finish</span></div>
-            <div class="segmented" id="material-switcher">
-              <button class="seg-btn is-active" data-material="titanium" type="button">Titanium</button>
-              <button class="seg-btn" data-material="obsidian" type="button">Obsidian</button>
-              <button class="seg-btn" data-material="wireframe" type="button">Wire</button>
+            <div id="stage-inspect-hud" class="stage-inspect-hud mono" aria-live="polite">
+              <span class="hud-dot" aria-hidden="true"></span>
+              <span id="stage-inspect-text">Drag 360° · Hover/Click parts · Double-click to explode</span>
             </div>
           </div>
 
-          <div class="studio-actions">
-            <button id="pulse-btn" class="btn-primary small" type="button">Pulse</button>
-            <button id="reset-btn" class="btn-glass small" type="button">Reset</button>
-          </div>
+          <aside class="studio-sidebar">
+            <div class="glass-card studio-dock reveal" role="region" aria-label="3D Studio Controls">
+              <div class="control-group">
+                <div class="control-label mono"><span>Explode</span><b id="explode-value">0%</b></div>
+                <input id="explode-slider" type="range" min="0" max="100" step="1" value="0" aria-label="Explode 3D layers" />
+              </div>
+
+              <div class="control-group">
+                <div class="control-label mono"><span>Wave</span><b id="wave-value">2.400 GHz</b></div>
+                <input id="wave-slider" type="range" min="40" max="240" step="5" value="100" aria-label="RF wave frequency" />
+              </div>
+
+              <div class="control-group">
+                <div class="control-label mono"><span>Warp</span><b id="warp-value">1.0x</b></div>
+                <input id="warp-slider" type="range" min="30" max="320" step="10" value="100" aria-label="Starfield warp speed" />
+              </div>
+
+              <div class="control-group">
+                <div class="control-label mono"><span>Zoom</span><b id="zoom-value">1.0x</b></div>
+                <input id="zoom-slider" type="range" min="72" max="145" step="1" value="100" aria-label="3D camera zoom" />
+              </div>
+
+              <div class="control-group">
+                <div class="control-label mono"><span>Finish</span></div>
+                <div class="segmented" id="material-switcher">
+                  <button class="seg-btn is-active" data-material="titanium" type="button">Titanium</button>
+                  <button class="seg-btn" data-material="obsidian" type="button">Obsidian</button>
+                  <button class="seg-btn" data-material="wireframe" type="button">Wire</button>
+                </div>
+              </div>
+
+              <button id="model-action-btn" class="btn-primary model-action-btn" type="button">
+                <span aria-hidden="true">◈</span>
+                <span id="model-action-label">Resonance Surge</span>
+              </button>
+
+              <div class="studio-actions">
+                <button id="pulse-btn" class="btn-glass small" type="button">Pulse</button>
+                <button id="reset-btn" class="btn-glass small" type="button">Reset</button>
+              </div>
+
+              <p class="studio-shortcut-legend mono">
+                Keys: 1-4 Model · E Explode · Space Action · W Finish · R Reset
+              </p>
+            </div>
+          </aside>
         </div>
 
         <article id="studio-specs" class="glass-card studio-specs reveal" aria-live="polite"></article>

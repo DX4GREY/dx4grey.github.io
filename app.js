@@ -14,6 +14,8 @@ const state = {
   studioModels: [],
   studioModel: 'dx4',
   cameraPreset: 'orbit',
+  autoSpin: true,
+  activeSection: 'hero',
   bloomEnabled: !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   filmOpen: false,
   filmPlaying: false,
@@ -70,6 +72,13 @@ const timelineGridEl = document.getElementById('timeline-grid');
 const studioModelSwitcher = document.getElementById('studio-model-switcher');
 const studioCamPresets = document.getElementById('studio-cam-presets');
 const bloomToggleBtn = document.getElementById('bloom-toggle');
+const stageZoomInBtn = document.getElementById('stage-zoom-in');
+const stageZoomOutBtn = document.getElementById('stage-zoom-out');
+const stageAutoSpinBtn = document.getElementById('stage-autospin-btn');
+const stageExplodeToggleBtn = document.getElementById('stage-explode-toggle');
+const stageFloatTip = document.getElementById('stage-float-tip');
+const stageFloatTitle = document.getElementById('stage-float-title');
+const stageFloatDetail = document.getElementById('stage-float-detail');
 const stageInspectHud = document.getElementById('stage-inspect-hud');
 const stageInspectText = document.getElementById('stage-inspect-text');
 const stageReadout = document.getElementById('stage-readout');
@@ -82,6 +91,8 @@ const warpValue = document.getElementById('warp-value');
 const zoomSlider = document.getElementById('zoom-slider');
 const zoomValue = document.getElementById('zoom-value');
 const materialSwitcher = document.getElementById('material-switcher');
+const modelActionBtn = document.getElementById('model-action-btn');
+const modelActionLabel = document.getElementById('model-action-label');
 const pulseBtn = document.getElementById('pulse-btn');
 const resetBtn = document.getElementById('reset-btn');
 const studioSpecsEl = document.getElementById('studio-specs');
@@ -131,6 +142,13 @@ const MODEL_LABELS = {
   sumobot: 'SUMOBOT RC'
 };
 
+const MODEL_ACTION_LABELS = {
+  dx4: 'Resonance Surge',
+  rfsuite: 'RF Scan Burst',
+  drone: 'Throttle Test',
+  sumobot: 'Arena Attack'
+};
+
 const CATEGORY_LABELS = {
   all: 'All',
   systems: 'Systems',
@@ -177,12 +195,17 @@ function updateStageReadout() {
   stageReadout.textContent = `${modelLabel} · ${matLabel} · ${state.explodePct}%`;
 }
 
-function setExplodeUI(pct) {
+function setExplodeUI(pct, notifyWorld = true) {
   state.explodePct = Math.max(0, Math.min(100, Math.round(pct)));
   if (explodeSlider) explodeSlider.value = String(state.explodePct);
   if (explodeValue) explodeValue.textContent = `${state.explodePct}%`;
+  if (stageExplodeToggleBtn) {
+    const isExp = state.explodePct >= 20;
+    stageExplodeToggleBtn.classList.toggle('is-active', isExp);
+    stageExplodeToggleBtn.setAttribute('aria-pressed', String(isExp));
+  }
   updateStageReadout();
-  if (world) world.setExplode(state.explodePct / 100);
+  if (notifyWorld && world) world.setExplode(state.explodePct / 100);
 }
 
 function setWaveUI(val) {
@@ -200,11 +223,20 @@ function setWarpUI(val) {
   if (world) world.setWarpBoost(state.warpPct / 100);
 }
 
-function setZoomUI(val) {
+function setZoomUI(val, notifyWorld = true) {
   state.zoomPct = Math.max(72, Math.min(145, Math.round(val)));
   if (zoomSlider) zoomSlider.value = String(state.zoomPct);
   if (zoomValue) zoomValue.textContent = `${(state.zoomPct / 100).toFixed(2).replace(/\.00$/, '.0')}x`;
-  if (world) world.setZoom(state.zoomPct / 100);
+  if (notifyWorld && world) world.setZoom(state.zoomPct / 100);
+}
+
+function setAutoSpinUI(enabled) {
+  state.autoSpin = Boolean(enabled);
+  if (stageAutoSpinBtn) {
+    stageAutoSpinBtn.classList.toggle('is-active', state.autoSpin);
+    stageAutoSpinBtn.setAttribute('aria-pressed', String(state.autoSpin));
+  }
+  if (world) world.setAutoSpin(state.autoSpin);
 }
 
 function setMaterialUI(mode) {
@@ -249,6 +281,9 @@ function setStudioModelUI(modelKey, shouldScroll = false) {
       btn.classList.toggle('is-active', active);
       btn.setAttribute('aria-selected', String(active));
     });
+  }
+  if (modelActionLabel) {
+    modelActionLabel.textContent = MODEL_ACTION_LABELS[valid] || 'Resonance Surge';
   }
   renderStudioSpecs(valid);
   updateStageReadout();
@@ -974,6 +1009,7 @@ function setupScroll() {
       const rect = sec.getBoundingClientRect();
       if (rect.top <= midY && rect.bottom >= midY) current = sec.dataset.section;
     });
+    state.activeSection = current;
     navLinks.forEach((a) => a.classList.toggle('is-active', a.dataset.nav === current));
     if (world) world.setScrollProgress(progress, current);
   };
@@ -1092,6 +1128,27 @@ function bindEvents() {
     bloomToggleBtn.addEventListener('click', () => setBloomUI(!state.bloomEnabled));
   }
 
+  if (stageZoomInBtn) {
+    stageZoomInBtn.addEventListener('click', () => setZoomUI(state.zoomPct + 12));
+  }
+  if (stageZoomOutBtn) {
+    stageZoomOutBtn.addEventListener('click', () => setZoomUI(state.zoomPct - 12));
+  }
+  if (stageAutoSpinBtn) {
+    stageAutoSpinBtn.addEventListener('click', () => setAutoSpinUI(!state.autoSpin));
+  }
+  if (stageExplodeToggleBtn) {
+    stageExplodeToggleBtn.addEventListener('click', () => {
+      setExplodeUI(state.explodePct > 25 ? 0 : 72);
+      if (world) world.pulseRipple();
+    });
+  }
+  if (modelActionBtn) {
+    modelActionBtn.addEventListener('click', () => {
+      if (world) world.triggerModelAction();
+    });
+  }
+
   if (explodeSlider) {
     explodeSlider.addEventListener('input', () => {
       state.lockedPart = null;
@@ -1117,6 +1174,7 @@ function bindEvents() {
       setWaveUI(100);
       setWarpUI(100);
       setZoomUI(100);
+      setAutoSpinUI(true);
       setCameraPresetUI('orbit');
       setMaterialUI('titanium');
       if (world) {
@@ -1158,6 +1216,34 @@ function bindEvents() {
       } else if (e.key === 'ArrowLeft') {
         setCinemaAct(state.filmAct - 1, true);
       }
+      return;
+    }
+
+    // Desktop Studio keyboard shortcuts (only when Studio is active & no input/modal focused)
+    const modalOpen = certModal.classList.contains('is-open') || mobileNav.classList.contains('is-open');
+    const inEditable = e.target && e.target.closest('input, textarea, select, [contenteditable="true"]');
+    if (state.activeSection === 'studio' && !modalOpen && !inEditable && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      const key = e.key.toLowerCase();
+      if (key === '1') setStudioModelUI('dx4', false);
+      else if (key === '2') setStudioModelUI('rfsuite', false);
+      else if (key === '3') setStudioModelUI('drone', false);
+      else if (key === '4') setStudioModelUI('sumobot', false);
+      else if (key === 'e') {
+        setExplodeUI(state.explodePct > 25 ? 0 : 72);
+        if (world) world.pulseRipple();
+      } else if (key === 'w') {
+        const order = ['titanium', 'obsidian', 'wireframe'];
+        const next = order[(order.indexOf(state.material) + 1) % order.length];
+        setMaterialUI(next);
+      } else if (key === 'r' && resetBtn) {
+        resetBtn.click();
+      } else if (e.code === 'Space') {
+        const focusedInteractive = document.activeElement && document.activeElement.closest('button, a');
+        if (!focusedInteractive) {
+          e.preventDefault();
+          if (world) world.triggerModelAction();
+        }
+      }
     }
   });
 }
@@ -1196,16 +1282,37 @@ async function init() {
     world = createSpatialWorld(canvas);
     world.setBloomEnabled(state.bloomEnabled);
     setBloomUI(state.bloomEnabled);
+    setAutoSpinUI(state.autoSpin);
+    world.onExplodeChange((pct) => setExplodeUI(pct, false));
+    world.onZoomChange((pct) => setZoomUI(pct, false));
     world.onInspectPart((info) => {
-      if (!stageInspectText || !stageInspectHud) return;
-      if (info && info.label) {
-        stageInspectHud.classList.add('is-inspecting');
-        stageInspectText.textContent = info.detail
-          ? `${info.label} — ${info.detail}`
-          : info.label;
-      } else {
-        stageInspectHud.classList.remove('is-inspecting');
-        stageInspectText.textContent = 'Drag 360° to orbit · Hover parts to inspect';
+      if (stageInspectText && stageInspectHud) {
+        if (info && info.label) {
+          stageInspectHud.classList.add('is-inspecting');
+          const prefix = info.locked ? '[LOCKED] ' : '';
+          stageInspectText.textContent = info.detail
+            ? `${prefix}${info.label} — ${info.detail}`
+            : `${prefix}${info.label}`;
+        } else {
+          stageInspectHud.classList.remove('is-inspecting');
+          stageInspectText.textContent = 'Drag 360° · Hover/Click parts · Double-click to explode';
+        }
+      }
+      if (stageFloatTip && stageFloatTitle && stageFloatDetail) {
+        if (info && info.label && info.inStudio && !info.locked && window.innerWidth > 960) {
+          stageFloatTitle.textContent = info.label;
+          stageFloatDetail.textContent = info.detail || '';
+          const stageEl = document.querySelector('.studio-stage');
+          const maxW = stageEl ? Math.max(80, stageEl.clientWidth - 260) : 400;
+          const maxH = stageEl ? Math.max(60, stageEl.clientHeight - 100) : 300;
+          const tx = Math.max(12, Math.min(maxW, (info.x || 0) + 18));
+          const ty = Math.max(54, Math.min(maxH, (info.y || 0) + 14));
+          stageFloatTip.style.left = `${tx}px`;
+          stageFloatTip.style.top = `${ty}px`;
+          stageFloatTip.hidden = false;
+        } else {
+          stageFloatTip.hidden = true;
+        }
       }
     });
   } catch {

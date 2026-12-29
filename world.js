@@ -57,72 +57,65 @@ function createNebulaTexture(innerHex, midHex) {
 }
 
 function createNebulaSkyDome() {
-  const geo = new THREE.SphereGeometry(85, 32, 24);
-  const mat = new THREE.ShaderMaterial({
-    side: THREE.BackSide,
-    depthWrite: false,
-    uniforms: {
-      uTime: { value: 0 }
-    },
-    vertexShader: `
-      varying vec3 vDir;
-      void main() {
-        vDir = normalize(position);
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-      }
-    `,
-    fragmentShader: `
-      uniform float uTime;
-      varying vec3 vDir;
+  // One-time procedural equirectangular canvas texture (zero per-pixel fBM cost at runtime)
+  const w = 1024;
+  const h = 512;
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d');
 
-      float hash(vec3 p) {
-        p = fract(p * 0.3183099 + 0.1);
-        p *= 17.0;
-        return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
-      }
+  // Deep obsidian vertical gradient
+  const baseGrad = ctx.createLinearGradient(0, 0, 0, h);
+  baseGrad.addColorStop(0, '#04060b');
+  baseGrad.addColorStop(0.5, '#070c14');
+  baseGrad.addColorStop(1, '#04060a');
+  ctx.fillStyle = baseGrad;
+  ctx.fillRect(0, 0, w, h);
 
-      float noise(vec3 x) {
-        vec3 i = floor(x);
-        vec3 f = fract(x);
-        f = f * f * (3.0 - 2.0 * f);
-        return mix(
-          mix(mix(hash(i + vec3(0,0,0)), hash(i + vec3(1,0,0)), f.x),
-              mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
-          mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x),
-              mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z
-        );
-      }
-
-      float fbm(vec3 p) {
-        float v = 0.0;
-        float a = 0.5;
-        for (int i = 0; i < 4; i++) {
-          v += a * noise(p);
-          p *= 2.03;
-          a *= 0.5;
-        }
-        return v;
-      }
-
-      void main() {
-        vec3 d = normalize(vDir);
-        float n1 = fbm(d * 2.6 + vec3(uTime * 0.008, 0.0, -uTime * 0.006));
-        float n2 = fbm(d * 4.8 + vec3(-0.4, uTime * 0.005, 0.7));
-        float band = exp(-pow(d.y * 2.1 + d.x * 0.35, 2.0));
-
-        vec3 base = vec3(0.018, 0.025, 0.038);
-        vec3 steel = vec3(0.075, 0.125, 0.195);
-        vec3 gold = vec3(0.22, 0.175, 0.115);
-
-        vec3 col = base;
-        col += steel * smoothstep(0.32, 0.85, n1) * (0.45 + 0.55 * band);
-        col += gold * smoothstep(0.56, 0.92, n2) * band * 0.42;
-
-        gl_FragColor = vec4(col, 1.0);
-      }
-    `
+  // Soft galactic steel-blue and champagne-gold nebula washes
+  const puffs = [
+    { x: 0.22, y: 0.46, r: 0.28, c0: 'rgba(42, 74, 118, 0.34)', c1: 'rgba(18, 30, 52, 0)' },
+    { x: 0.56, y: 0.52, r: 0.34, c0: 'rgba(34, 62, 102, 0.3)', c1: 'rgba(12, 22, 38, 0)' },
+    { x: 0.82, y: 0.44, r: 0.26, c0: 'rgba(54, 84, 126, 0.28)', c1: 'rgba(16, 26, 44, 0)' },
+    { x: 0.38, y: 0.48, r: 0.2, c0: 'rgba(168, 138, 92, 0.16)', c1: 'rgba(52, 42, 28, 0)' },
+    { x: 0.72, y: 0.54, r: 0.22, c0: 'rgba(188, 158, 108, 0.14)', c1: 'rgba(52, 42, 28, 0)' },
+    { x: 0.12, y: 0.6, r: 0.18, c0: 'rgba(66, 98, 142, 0.2)', c1: 'rgba(16, 26, 44, 0)' }
+  ];
+  puffs.forEach((p) => {
+    const gx = p.x * w;
+    const gy = p.y * h;
+    const gr = p.r * w;
+    const g = ctx.createRadialGradient(gx, gy, 8, gx, gy, gr);
+    g.addColorStop(0, p.c0);
+    g.addColorStop(1, p.c1);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
   });
-  return { mesh: new THREE.Mesh(geo, mat), mat };
+
+  // Fine distant dust stars baked into sky dome
+  for (let i = 0; i < 420; i++) {
+    const sx = ((i * 233) % 1024);
+    const sy = ((i * 157 + (i % 7) * 31) % 512);
+    const alpha = 0.12 + (i % 5) * 0.08;
+    const size = i % 11 === 0 ? 1.8 : 1.0;
+    ctx.fillStyle = i % 9 === 0
+      ? `rgba(232, 212, 168, ${alpha})`
+      : `rgba(205, 224, 246, ${alpha})`;
+    ctx.fillRect(sx, sy, size, size);
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.mapping = THREE.EquirectangularReflectionMapping;
+
+  const geo = new THREE.SphereGeometry(85, 28, 20);
+  const mat = new THREE.MeshBasicMaterial({
+    map: tex,
+    side: THREE.BackSide,
+    depthWrite: false
+  });
+  return { mesh: new THREE.Mesh(geo, mat), mat, texture: tex };
 }
 
 function buildShaderStarfield(count, minR, maxR, baseSize) {
@@ -754,15 +747,20 @@ function buildGpuSignalWave() {
       uFreq: { value: 1.0 },
       uRippleAge: { value: 99 },
       uRippleStrength: { value: 0 },
-      uOpacity: { value: 0.45 }
+      uOpacity: { value: 0.45 },
+      uPointerXZ: { value: new THREE.Vector2(0, 0) },
+      uPointerActive: { value: 0 }
     },
     vertexShader: `
       uniform float uTime;
       uniform float uFreq;
       uniform float uRippleAge;
       uniform float uRippleStrength;
+      uniform vec2 uPointerXZ;
+      uniform float uPointerActive;
       varying vec2 vLocalXZ;
       varying float vElev;
+      varying float vPtrGlow;
       void main() {
         vec3 pos = position;
         float x = pos.x;
@@ -776,6 +774,12 @@ function buildGpuSignalWave() {
         // Subtle 2.4 GHz carrier ridges
         float carrier = exp(-pow(sin(x * 0.52 + wt * 0.3), 2.0) * 6.0) * 0.34;
         y += carrier;
+
+        // Cursor-reactive luminous mound & ripple
+        float ptrDist = length(vec2(x, z) - uPointerXZ);
+        float ptrEnv = exp(-ptrDist * ptrDist * 0.085) * uPointerActive;
+        y += (0.58 + 0.32 * sin(ptrDist * 2.2 - uTime * 5.2)) * ptrEnv;
+        vPtrGlow = ptrEnv;
 
         if (uRippleStrength > 0.001) {
           float d = length(vec2(x, z));
@@ -794,6 +798,7 @@ function buildGpuSignalWave() {
       uniform float uOpacity;
       varying vec2 vLocalXZ;
       varying float vElev;
+      varying float vPtrGlow;
       void main() {
         vec2 grid = abs(fract(vLocalXZ * 0.65 - 0.5) - 0.5) / max(fwidth(vLocalXZ * 0.65), vec2(0.002));
         float line = 1.0 - min(min(grid.x, grid.y), 1.0);
@@ -807,10 +812,11 @@ function buildGpuSignalWave() {
         vec3 peakCol = vec3(0.92, 0.81, 0.62);
         vec3 col = mix(lowCol, midCol, smoothstep(0.0, 0.6, normY));
         col = mix(col, peakCol, smoothstep(0.62, 1.0, normY));
+        col = mix(col, vec3(0.95, 0.84, 0.62), clamp(vPtrGlow * 0.85, 0.0, 0.85));
 
-        float fill = 0.08 * normY;
-        float alpha = (line * (0.48 + normY * 0.52) + fill) * fade * uOpacity;
-        gl_FragColor = vec4(col * (0.85 + normY * 0.65), clamp(alpha, 0.0, 0.9));
+        float fill = 0.08 * normY + 0.14 * vPtrGlow;
+        float alpha = (line * (0.48 + normY * 0.52 + vPtrGlow * 0.7) + fill) * fade * min(1.0, uOpacity + vPtrGlow * 0.28);
+        gl_FragColor = vec4(col * (0.85 + normY * 0.65 + vPtrGlow * 0.5), clamp(alpha, 0.0, 0.94));
       }
     `
   });
@@ -913,7 +919,7 @@ export function createSpatialWorld(canvas) {
     }
     camera.updateProjectionMatrix();
 
-    const pr = Math.min(window.devicePixelRatio || 1, isMobileScreen() ? 1.5 : 2);
+    const pr = Math.min(window.devicePixelRatio || 1, isMobileScreen() ? 1.4 : 1.75);
     renderer.setPixelRatio(pr);
     renderer.setSize(w, h);
     if (composer) {
@@ -1001,17 +1007,24 @@ export function createSpatialWorld(canvas) {
   const storyFilm = createStoryFilmSystem(scene);
   storyFilm.group.visible = false;
 
-  // Expanding 3D shockwave pool
+  // Expanding 3D shockwave pool (supports exact hit position & quaternion)
   const shockwaves = [];
-  const spawnShockwave = (color = 0xd9c5a0, originGroup = sculpture.root) => {
+  const spawnShockwave = (color = 0xd9c5a0, originGroup = sculpture.root, hitPos = null, scaleStart = 1.0) => {
+    const baseRadius = hitPos ? 0.28 : 1.85;
     const mesh = new THREE.Mesh(
-      new THREE.TorusGeometry(1.85, 0.03, 12, 96),
-      new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9, depthWrite: false })
+      new THREE.TorusGeometry(baseRadius, hitPos ? 0.022 : 0.03, 12, 72),
+      new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.92, depthWrite: false })
     );
-    mesh.position.copy(originGroup.position);
-    mesh.rotation.copy(originGroup.rotation);
+    if (hitPos) {
+      mesh.position.copy(hitPos);
+      mesh.lookAt(camera.position);
+    } else if (originGroup) {
+      mesh.position.copy(originGroup.position);
+      mesh.rotation.copy(originGroup.rotation);
+    }
+    mesh.scale.setScalar(scaleStart);
     scene.add(mesh);
-    shockwaves.push({ mesh, age: 0, duration: 1.45 });
+    shockwaves.push({ mesh, age: 0, duration: hitPos ? 0.95 : 1.45, maxExpand: hitPos ? 6.5 : 3.2 });
   };
 
   // Shooting comet streak
@@ -1032,12 +1045,33 @@ export function createSpatialWorld(canvas) {
   const wave = buildGpuSignalWave();
   scene.add(wave.group);
 
-  // Stage anchors
+  // Stage anchors with cached rects (zero per-frame getBoundingClientRect)
   const heroStageEl = document.querySelector('.hero-stage');
   const studioStageEl = document.querySelector('.studio-stage');
-  const getStageWorldPos = (el, targetZ, camZ) => {
+  const cachedRects = { hero: null, studio: null };
+
+  const snapshotRect = (el) => {
     if (!el) return null;
-    const rect = el.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height };
+  };
+
+  const refreshStageRects = () => {
+    cachedRects.hero = snapshotRect(heroStageEl);
+    cachedRects.studio = snapshotRect(studioStageEl);
+  };
+  refreshStageRects();
+
+  let stageResizeObserver = null;
+  if (typeof ResizeObserver !== 'undefined') {
+    stageResizeObserver = new ResizeObserver(() => refreshStageRects());
+    if (heroStageEl) stageResizeObserver.observe(heroStageEl);
+    if (studioStageEl) stageResizeObserver.observe(studioStageEl);
+  }
+
+  const getStageWorldPos = (rectKey, targetZ, camZ) => {
+    const rect = cachedRects[rectKey];
+    if (!rect) return null;
     const w = Math.max(1, window.innerWidth);
     const h = Math.max(1, window.innerHeight);
     if (rect.width < 20 || rect.height < 20) return null;
@@ -1051,7 +1085,7 @@ export function createSpatialWorld(canvas) {
     const y = ndcY * vHalf + 0.08;
     const stageWorldW = (rect.width / w) * hHalf * 2;
     const stageWorldH = (rect.height / h) * vHalf * 2;
-    const fitScale = THREE.MathUtils.clamp(Math.min(stageWorldW, stageWorldH) / 7.2, 0.36, 1.08);
+    const fitScale = THREE.MathUtils.clamp(Math.min(stageWorldW, stageWorldH) / 7.1, 0.36, 1.12);
     if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(fitScale)) return null;
     return { x, y, fitScale };
   };
@@ -1063,6 +1097,7 @@ export function createSpatialWorld(canvas) {
   let activeSection = 'hero';
   let activeStudioModel = 'dx4';
   let cameraPreset = 'orbit';
+  let autoSpin = true;
   let zoomTarget = 1.0;
   let zoomCurrent = 1.0;
   let materialMode = 'titanium';
@@ -1074,10 +1109,22 @@ export function createSpatialWorld(canvas) {
   let warpCurrent = 1.0;
   let highlightedPart = null;
   let hoveredPart = null;
+  let lockedInspect = null;
   let rippleAge = 99;
   let rippleStrength = 0;
+  let actionAge = 99;
+  let actionBoost = 0;
   let inspectCallback = null;
+  let explodeChangeCallback = null;
+  let zoomChangeCallback = null;
   let lastInspectKey = '';
+
+  // Cursor-projected point on RF wave plane (reused, zero allocations)
+  const wavePlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 3.4);
+  const waveHit = new THREE.Vector3();
+  const pointerWaveXZ = new THREE.Vector2(0, 0);
+  let pointerWaveActive = 0;
+  let pointerWaveTarget = 0;
 
   // Real-time 3D Film playback state
   let filmActive = false;
@@ -1091,7 +1138,11 @@ export function createSpatialWorld(canvas) {
   // Pointer & drag rotation state
   let pointerX = 0;
   let pointerY = 0;
+  let lastClientX = 0;
+  let lastClientY = 0;
   let dragActive = false;
+  let downX = 0;
+  let downY = 0;
   let lastDragX = 0;
   let lastDragY = 0;
   let spinYaw = 0;
@@ -1099,27 +1150,44 @@ export function createSpatialWorld(canvas) {
   let velYaw = 0;
   let velPitch = 0;
 
-  // Raycaster for Studio inspection
+  // Raycaster for Studio + Hero inspection & RF wave interaction
   const raycaster = new THREE.Raycaster();
   const ndcPointer = new THREE.Vector2();
 
+  const clearHoverState = () => {
+    if (heroStageEl) heroStageEl.classList.remove('is-hovering-part');
+    if (studioStageEl) studioStageEl.classList.remove('is-hovering-part');
+    hoveredPart = null;
+    if (!lockedInspect && lastInspectKey !== '') {
+      lastInspectKey = '';
+      if (inspectCallback) inspectCallback(null);
+    }
+  };
+
+  const getActiveInspectTarget = () => {
+    if (activeSection === 'hero') return { el: heroStageEl, rect: cachedRects.hero, obj: sculpture.root, allowLock: false };
+    if (activeSection === 'studio') {
+      const obj = activeStudioModel === 'dx4' ? sculpture.root : studioModels[activeStudioModel]?.root;
+      return { el: studioStageEl, rect: cachedRects.studio, obj, allowLock: true };
+    }
+    return null;
+  };
+
   const updateInspection = (clientX, clientY) => {
-    if (!inspectCallback || activeSection !== 'studio' || dragActive || filmActive || !studioStageEl) {
-      if (hoveredPart !== null || lastInspectKey !== '') {
-        hoveredPart = null;
-        lastInspectKey = '';
-        if (inspectCallback) inspectCallback(null);
-      }
+    if (dragActive || filmActive) {
+      clearHoverState();
       return;
     }
 
-    const rect = studioStageEl.getBoundingClientRect();
-    if (clientX < rect.left || clientX > rect.right || clientY < rect.top || clientY > rect.bottom) {
-      if (hoveredPart !== null || lastInspectKey !== '') {
-        hoveredPart = null;
-        lastInspectKey = '';
-        inspectCallback(null);
-      }
+    const ctx = getActiveInspectTarget();
+    if (!ctx || !ctx.rect || !ctx.obj) {
+      clearHoverState();
+      return;
+    }
+
+    const r = ctx.rect;
+    if (clientX < r.left || clientX > r.right || clientY < r.top || clientY > r.bottom) {
+      clearHoverState();
       return;
     }
 
@@ -1127,32 +1195,57 @@ export function createSpatialWorld(canvas) {
     ndcPointer.y = -(clientY / Math.max(1, window.innerHeight)) * 2 + 1;
     raycaster.setFromCamera(ndcPointer, camera);
 
-    const targetObj = activeStudioModel === 'dx4'
-      ? sculpture.root
-      : studioModels[activeStudioModel]?.root;
-    if (!targetObj) return;
-
-    const hits = raycaster.intersectObject(targetObj, true);
+    const hits = raycaster.intersectObject(ctx.obj, true);
     const hit = hits.find((h) => h.object?.userData?.partLabel);
     if (hit) {
       const { partKey, partLabel, partDetail } = hit.object.userData;
-      hoveredPart = activeStudioModel === 'dx4' ? (partKey || null) : null;
-      const key = `${activeStudioModel}:${partKey}:${partLabel}`;
-      if (key !== lastInspectKey) {
+      const isDx4 = activeSection === 'hero' || activeStudioModel === 'dx4';
+      hoveredPart = isDx4 ? (partKey || null) : null;
+      if (ctx.el) ctx.el.classList.add('is-hovering-part');
+      if (inspectCallback && !lockedInspect) {
+        const key = `${activeSection}:${activeStudioModel}:${partKey}:${partLabel}`;
         lastInspectKey = key;
-        inspectCallback({ label: partLabel, detail: partDetail || '' });
+        inspectCallback({
+          label: partLabel,
+          detail: partDetail || '',
+          x: clientX - r.left,
+          y: clientY - r.top,
+          locked: false,
+          inStudio: activeSection === 'studio'
+        });
       }
-    } else if (hoveredPart !== null || lastInspectKey !== '') {
-      hoveredPart = null;
-      lastInspectKey = '';
-      inspectCallback(null);
+    } else {
+      clearHoverState();
+    }
+  };
+
+  const updateWavePointer = (clientX, clientY) => {
+    if (filmActive) {
+      pointerWaveTarget = 0;
+      return;
+    }
+    ndcPointer.x = (clientX / Math.max(1, window.innerWidth)) * 2 - 1;
+    ndcPointer.y = -(clientY / Math.max(1, window.innerHeight)) * 2 + 1;
+    raycaster.setFromCamera(ndcPointer, camera);
+    wavePlane.constant = -curWaveY;
+    if (raycaster.ray.intersectPlane(wavePlane, waveHit)) {
+      pointerWaveXZ.set(
+        THREE.MathUtils.clamp(waveHit.x, -17.5, 17.5),
+        THREE.MathUtils.clamp(waveHit.z + 2.5, -9.8, 9.8)
+      );
+      pointerWaveTarget = 1.0;
+    } else {
+      pointerWaveTarget = 0;
     }
   };
 
   const onPointerMove = (e) => {
+    lastClientX = e.clientX;
+    lastClientY = e.clientY;
     if (e.pointerType !== 'touch') {
       pointerX = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
       pointerY = -(e.clientY / Math.max(1, window.innerHeight)) * 2 + 1;
+      updateWavePointer(e.clientX, e.clientY);
       updateInspection(e.clientX, e.clientY);
     }
 
@@ -1161,16 +1254,21 @@ export function createSpatialWorld(canvas) {
       const dy = e.clientY - lastDragY;
       lastDragX = e.clientX;
       lastDragY = e.clientY;
-      velYaw = dx * 0.0095;
-      velPitch = dy * 0.0075;
+      velYaw = dx * 0.011;
+      velPitch = dy * 0.0085;
       spinYaw += velYaw;
-      spinPitch = Math.max(-1.05, Math.min(1.05, spinPitch + velPitch));
+      spinPitch = Math.max(-1.08, Math.min(1.08, spinPitch + velPitch));
     }
+  };
+
+  const onPointerLeaveWindow = () => {
+    pointerWaveTarget = 0;
+    clearHoverState();
   };
 
   const canStartDrag = (target) => {
     if (!target) return false;
-    if (target.closest('button, a, input, textarea, select, .glass-card, .project-card, .studio-dock, .studio-toolbar, .site-nav, .modal-dialog, .mobile-nav, .cert-showcase')) {
+    if (target.closest('button, a, input, textarea, select, .glass-card, .project-card, .studio-dock, .studio-toolbar, .stage-quick-bar, .site-nav, .modal-dialog, .mobile-nav, .cert-showcase')) {
       return false;
     }
     return true;
@@ -1181,22 +1279,101 @@ export function createSpatialWorld(canvas) {
     if (!canStartDrag(e.target)) return;
     if (e.pointerType === 'touch' && !e.target.closest('[data-drag-stage]')) return;
     dragActive = true;
+    downX = e.clientX;
+    downY = e.clientY;
     lastDragX = e.clientX;
     lastDragY = e.clientY;
   };
 
-  const onPointerUp = () => {
+  const onPointerUp = (e) => {
+    if (!dragActive) return;
+    const moved = Math.hypot(e.clientX - downX, e.clientY - downY);
     dragActive = false;
+
+    // Treat clean tap/click (< 6px) inside Studio/Hero stage as direct 3D interaction
+    if (moved < 6 && !filmActive) {
+      const ctx = getActiveInspectTarget();
+      if (!ctx || !ctx.rect || !ctx.obj) return;
+      const r = ctx.rect;
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
+
+      ndcPointer.x = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
+      ndcPointer.y = -(e.clientY / Math.max(1, window.innerHeight)) * 2 + 1;
+      raycaster.setFromCamera(ndcPointer, camera);
+      const hits = raycaster.intersectObject(ctx.obj, true);
+      const hit = hits.find((h) => h.object?.userData?.partLabel);
+
+      if (hit && ctx.allowLock) {
+        const { partKey, partLabel, partDetail } = hit.object.userData;
+        lockedInspect = {
+          partKey: activeStudioModel === 'dx4' ? (partKey || null) : null,
+          label: partLabel,
+          detail: partDetail || ''
+        };
+        if (inspectCallback) {
+          inspectCallback({
+            label: partLabel,
+            detail: partDetail || '',
+            x: e.clientX - r.left,
+            y: e.clientY - r.top,
+            locked: true,
+            inStudio: true
+          });
+        }
+        spawnShockwave(0xd9c5a0, null, hit.point, 0.85);
+        rippleAge = 0;
+        rippleStrength = Math.max(rippleStrength, 0.72);
+      } else {
+        if (ctx.allowLock && lockedInspect) {
+          lockedInspect = null;
+          lastInspectKey = '';
+          if (inspectCallback) inspectCallback(null);
+        }
+        rippleAge = 0;
+        rippleStrength = Math.max(rippleStrength, 0.85);
+        spawnShockwave(0x8ec5f0, ctx.obj);
+      }
+    }
+  };
+
+  const onDoubleClick = (e) => {
+    if (filmActive || !canStartDrag(e.target)) return;
+    if (!e.target.closest('[data-drag-stage]')) return;
+    const nextExplode = explodeTarget > 0.3 ? 0 : 0.72;
+    explodeTarget = nextExplode;
+    if (explodeChangeCallback) explodeChangeCallback(Math.round(nextExplode * 100));
+    const origin = (activeSection === 'studio' && activeStudioModel !== 'dx4') ? studioRoot : sculpture.root;
+    spawnShockwave(nextExplode > 0 ? 0xd9c5a0 : 0x8ec5f0, origin);
+    rippleAge = 0;
+    rippleStrength = 1;
+  };
+
+  const onWheel = (e) => {
+    if (filmActive || activeSection !== 'studio') return;
+    if (!(e.ctrlKey || e.shiftKey)) return;
+    if (!studioStageEl || !cachedRects.studio) return;
+    const r = cachedRects.studio;
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
+    e.preventDefault();
+    const delta = e.deltaY < 0 ? 0.06 : -0.06;
+    zoomTarget = THREE.MathUtils.clamp(zoomTarget + delta, 0.72, 1.45);
+    if (zoomChangeCallback) zoomChangeCallback(Math.round(zoomTarget * 100));
   };
 
   const onResize = () => {
     updateCameraProjection();
+    refreshStageRects();
+  };
+
+  const onScrollRects = () => {
+    refreshStageRects();
   };
 
   let lastNow = performance.now();
   const onVisibilityChange = () => {
     if (!document.hidden) {
       lastNow = performance.now();
+      refreshStageRects();
     }
   };
 
@@ -1204,6 +1381,10 @@ export function createSpatialWorld(canvas) {
   window.addEventListener('pointerdown', onPointerDown, { passive: true });
   window.addEventListener('pointerup', onPointerUp, { passive: true });
   window.addEventListener('pointercancel', onPointerUp, { passive: true });
+  window.addEventListener('dblclick', onDoubleClick);
+  window.addEventListener('wheel', onWheel, { passive: false });
+  window.addEventListener('scroll', onScrollRects, { passive: true });
+  document.addEventListener('pointerleave', onPointerLeaveWindow, { passive: true });
   window.addEventListener('resize', onResize, { passive: true });
   window.addEventListener('orientationchange', onResize, { passive: true });
   document.addEventListener('visibilitychange', onVisibilityChange);
@@ -1254,8 +1435,8 @@ export function createSpatialWorld(canvas) {
     if (activeSection === 'studio') {
       const z = tier === 'mobile' ? -0.5 : (tier === 'tablet' ? -0.1 : 0.35);
       const baseCamZ = tier === 'mobile' ? 9.8 : (tier === 'tablet' ? 9.1 : (isCompactHeight ? 9.3 : 8.5));
-      const pos = getStageWorldPos(studioStageEl, z, baseCamZ);
-      const fallbackScale = isTiny ? 0.48 : (tier === 'mobile' ? 0.56 : (tier === 'tablet' ? 0.76 : 0.94));
+      const pos = getStageWorldPos('studio', z, baseCamZ);
+      const fallbackScale = isTiny ? 0.48 : (tier === 'mobile' ? 0.56 : (tier === 'tablet' ? 0.76 : 0.96));
       return {
         x: pos ? pos.x : 0,
         y: pos ? pos.y : (tier === 'mobile' ? 0.35 : 0.18),
@@ -1263,7 +1444,7 @@ export function createSpatialWorld(canvas) {
         scale: pos ? pos.fitScale : fallbackScale,
         camZ: baseCamZ,
         waveY: tier === 'mobile' ? -3.4 : -3.0,
-        waveOpacity: 0.52
+        waveOpacity: 0.54
       };
     }
     if (activeSection === 'certs') {
@@ -1284,7 +1465,7 @@ export function createSpatialWorld(canvas) {
     }
     const z = tier === 'mobile' ? -0.6 : 0.1;
     const camZ = tier === 'mobile' ? 10.0 : (tier === 'tablet' ? 9.6 : (isCompactHeight ? 9.6 : 9.2));
-    const pos = getStageWorldPos(heroStageEl, z, camZ);
+    const pos = getStageWorldPos('hero', z, camZ);
     const { hHalf } = getVisibleHalfExtents(z, camZ);
     const fallbackX = isNarrow ? 0 : Math.min(2.8, hHalf * 0.34);
     const fallbackScale = isTiny ? 0.48 : (tier === 'mobile' ? 0.56 : (tier === 'tablet' ? 0.74 : 0.92));
@@ -1339,9 +1520,18 @@ export function createSpatialWorld(canvas) {
 
     if (!dragActive) {
       spinYaw += velYaw;
-      spinPitch = Math.max(-1.05, Math.min(1.05, spinPitch + velPitch));
-      velYaw *= Math.exp(-5.0 * dt);
-      velPitch *= Math.exp(-5.0 * dt);
+      spinPitch = Math.max(-1.08, Math.min(1.08, spinPitch + velPitch));
+      velYaw *= Math.exp(-4.2 * dt);
+      velPitch *= Math.exp(-4.2 * dt);
+    }
+
+    // Signature model action envelope (0 -> 1 -> 0 over 2.4s)
+    if (actionAge < 2.4) {
+      actionAge += dt;
+      const p = Math.min(1, actionAge / 2.4);
+      actionBoost = Math.sin(p * Math.PI) * (1 - p * 0.2);
+    } else {
+      actionBoost = 0;
     }
 
     // Film mode blend
@@ -1350,7 +1540,7 @@ export function createSpatialWorld(canvas) {
 
     // Chapter transforms
     const tgt = getTargetTransform();
-    const k = Math.min(1, dt * 3.8);
+    const k = Math.min(1, dt * 4.4);
     curX += (tgt.x - curX) * k;
     curY += (tgt.y - curY) * k;
     curZ += (tgt.z - curZ) * k;
@@ -1385,12 +1575,13 @@ export function createSpatialWorld(canvas) {
     }
 
     const activeScaleBoost = !filmActive && activeSection === 'studio' ? zoomCurrent * presetZoom : 1.0;
-    const autoYaw = (!filmActive && activeSection === 'studio' && cameraPreset !== 'orbit')
-      ? 0
-      : Math.sin(elapsed * 0.35) * 0.18;
+    const useAutoMotion = autoSpin && (!filmActive && activeSection === 'studio' ? cameraPreset === 'orbit' : true);
+    const autoYaw = useAutoMotion ? Math.sin(elapsed * 0.35) * 0.18 : 0;
+    const specimenIdleYaw = (inStudioSpecimen && useAutoMotion) ? elapsed * 0.18 : 0;
+    const rotFollow = Math.min(1, dt * (dragActive ? 15 : 8.5));
 
-    const targetRotY = spinYaw + presetYaw + pointerX * 0.24 + autoYaw + (inStudioSpecimen ? elapsed * 0.18 : scrollProgress * 0.85);
-    const targetRotX = spinPitch + presetPitch - pointerY * 0.16 + Math.cos(elapsed * 0.28) * 0.05;
+    const targetRotY = spinYaw + presetYaw + pointerX * (useAutoMotion ? 0.24 : 0.08) + autoYaw + (inStudioSpecimen ? specimenIdleYaw : scrollProgress * 0.85);
+    const targetRotX = spinPitch + presetPitch - pointerY * (useAutoMotion ? 0.16 : 0.06) + (useAutoMotion ? Math.cos(elapsed * 0.28) * 0.05 : 0);
 
     if (showDx4InFilm) {
       sculpture.root.position.set(0, Math.sin(elapsed * 0.9) * 0.14, 0);
@@ -1398,67 +1589,70 @@ export function createSpatialWorld(canvas) {
       sculpture.root.rotation.y += (elapsed * 0.26 - sculpture.root.rotation.y) * Math.min(1, dt * 4);
       sculpture.root.rotation.x += (0.06 - sculpture.root.rotation.x) * Math.min(1, dt * 4);
     } else if (showDx4Normal) {
-      sculpture.root.position.set(curX, curY + Math.sin(elapsed * 0.9) * 0.11, curZ);
+      sculpture.root.position.set(curX, curY + (useAutoMotion ? Math.sin(elapsed * 0.9) * 0.11 : 0), curZ);
       sculpture.root.scale.setScalar(curScale * activeScaleBoost);
-      sculpture.root.rotation.y += (targetRotY - sculpture.root.rotation.y) * Math.min(1, dt * 6);
-      sculpture.root.rotation.x += (targetRotX - sculpture.root.rotation.x) * Math.min(1, dt * 6);
+      sculpture.root.rotation.y += (targetRotY - sculpture.root.rotation.y) * rotFollow;
+      sculpture.root.rotation.x += (targetRotX - sculpture.root.rotation.x) * rotFollow;
     }
 
     if (inStudioSpecimen) {
       const specimenScale = activeStudioModel === 'drone' ? 1.05 : (activeStudioModel === 'sumobot' ? 1.0 : 1.12);
-      studioRoot.position.set(curX, curY + Math.sin(elapsed * 0.95) * 0.08, curZ);
+      studioRoot.position.set(curX, curY + (useAutoMotion ? Math.sin(elapsed * 0.95) * 0.08 : 0), curZ);
       studioRoot.scale.setScalar(curScale * specimenScale * activeScaleBoost);
-      studioRoot.rotation.y += (targetRotY - studioRoot.rotation.y) * Math.min(1, dt * 6);
-      studioRoot.rotation.x += ((targetRotX + 0.22) - studioRoot.rotation.x) * Math.min(1, dt * 6);
+      studioRoot.rotation.y += (targetRotY - studioRoot.rotation.y) * rotFollow;
+      studioRoot.rotation.x += ((targetRotX + 0.22) - studioRoot.rotation.x) * rotFollow;
 
       Object.entries(studioModels).forEach(([key, model]) => {
         model.root.visible = key === activeStudioModel;
         if (model.root.visible) {
-          model.update(dt, elapsed, explodeCurrent, waveFreqCurrent, rippleStrength);
+          model.update(dt, elapsed, explodeCurrent, waveFreqCurrent, rippleStrength, actionBoost);
         }
       });
     }
 
-    // DX4 core animations
-    sculpture.ringA.rotation.z = elapsed * 0.22 * warpCurrent;
-    sculpture.ringB.rotation.z = -elapsed * 0.16 * warpCurrent;
-    sculpture.conduitA.rotation.y = elapsed * 0.28 * warpCurrent;
-    sculpture.conduitB.rotation.x = -elapsed * 0.22 * warpCurrent;
+    // DX4 core animations (with Resonance Surge actionBoost)
+    const energyPulse = Math.min(1, rippleStrength + actionBoost);
+    sculpture.ringA.rotation.z = elapsed * (0.22 + actionBoost * 0.9) * warpCurrent;
+    sculpture.ringB.rotation.z = -elapsed * (0.16 + actionBoost * 0.75) * warpCurrent;
+    sculpture.conduitA.rotation.y = elapsed * (0.28 + actionBoost * 1.1) * warpCurrent;
+    sculpture.conduitB.rotation.x = -elapsed * (0.22 + actionBoost * 0.95) * warpCurrent;
     sculpture.conduitMatA.uniforms.uTime.value = elapsed;
     sculpture.conduitMatB.uniforms.uTime.value = elapsed;
-    sculpture.conduitMatA.uniforms.uPulse.value = rippleStrength;
-    sculpture.conduitMatB.uniforms.uPulse.value = rippleStrength;
+    sculpture.conduitMatA.uniforms.uPulse.value = energyPulse;
+    sculpture.conduitMatB.uniforms.uPulse.value = energyPulse;
     sculpture.coreHaloMat.uniforms.uTime.value = elapsed;
-    sculpture.coreHaloMat.uniforms.uPulse.value = rippleStrength;
-    sculpture.coreHalo.scale.setScalar(1 + explodeCurrent * 0.26 + rippleStrength * 0.22);
+    sculpture.coreHaloMat.uniforms.uPulse.value = energyPulse;
+    sculpture.coreHalo.scale.setScalar(1 + explodeCurrent * 0.26 + energyPulse * 0.26);
     sculpture.meridianCage.rotation.y = -elapsed * 0.08 * warpCurrent;
     sculpture.meridianCage.rotation.x = elapsed * 0.05 * warpCurrent;
 
     // Explode layers smoothly along Z
-    explodeCurrent += (explodeTarget - explodeCurrent) * Math.min(1, dt * 5.2);
-    const activeHighlight = hoveredPart || highlightedPart;
+    explodeCurrent += (explodeTarget - explodeCurrent) * Math.min(1, dt * 5.8);
+    const activeHighlight = (lockedInspect && lockedInspect.partKey) || hoveredPart || highlightedPart;
     const partKeys = Object.keys(sculpture.partMap);
     for (let i = 0; i < partKeys.length; i++) {
       const key = partKeys[i];
       const part = sculpture.partMap[key];
       const desiredZ = part.baseZ + part.explodeZ * explodeCurrent;
-      part.group.position.z += (desiredZ - part.group.position.z) * Math.min(1, dt * 6.5);
+      part.group.position.z += (desiredZ - part.group.position.z) * Math.min(1, dt * 7.2);
 
       const isHi = activeHighlight === key || (activeHighlight === 'monochrome' && key !== 'orbitals' && key !== 'backing');
       const hiColor = activeHighlight === 'monochrome' ? 0xc5d6e6 : 0xd9c5a0;
-      const hiTarget = isHi ? (activeHighlight === 'monochrome' ? 0.26 : 0.42) : 0;
+      const hiTarget = isHi ? (activeHighlight === 'monochrome' ? 0.28 : 0.44) : 0;
       part.mats.forEach((m) => {
         if (!m.emissive) return;
         m.emissive.setHex(hiColor);
-        m.emissiveIntensity += (hiTarget - m.emissiveIntensity) * Math.min(1, dt * 7);
+        m.emissiveIntensity += (hiTarget - m.emissiveIntensity) * Math.min(1, dt * 8);
       });
     }
 
-    // Keplerian instanced titanium ring belt
-    const beltExpand = 1 + explodeCurrent * 0.34;
+    // Keplerian instanced titanium ring belt (centrifugal flare on fast drag spin)
+    const dragFlare = Math.min(0.45, Math.abs(velYaw) * 4.5);
+    const beltExpand = 1 + explodeCurrent * 0.34 + dragFlare + actionBoost * 0.28;
+    const beltSpeed = warpCurrent + dragFlare * 2.2 + actionBoost * 1.8;
     for (let i = 0; i < sculpture.shardData.length; i++) {
       const s = sculpture.shardData[i];
-      const a = s.angle + elapsed * s.speed * warpCurrent;
+      const a = s.angle + elapsed * s.speed * beltSpeed;
       const r = s.radius * beltExpand;
       dummy.position.set(Math.cos(a) * r, s.yOff, Math.sin(a) * r);
       dummy.rotation.set(s.spin + elapsed * 0.7, s.spin + elapsed * 0.5, 0);
@@ -1493,9 +1687,9 @@ export function createSpatialWorld(canvas) {
         sw.mesh.material.dispose();
         shockwaves.splice(i, 1);
       } else {
-        const s = 1 + p * 3.2;
+        const s = 1 + p * (sw.maxExpand || 3.2);
         sw.mesh.scale.set(s, s, s);
-        sw.mesh.material.opacity = (1 - p) * 0.82;
+        sw.mesh.material.opacity = (1 - p) * 0.85;
       }
     }
 
@@ -1523,8 +1717,8 @@ export function createSpatialWorld(canvas) {
       }
     }
 
-    // Deep-space sky dome, shader stars & warp streaks
-    skyDome.mat.uniforms.uTime.value = elapsed;
+    // Deep-space sky dome (slow rotation), shader stars & warp streaks
+    skyDome.mesh.rotation.y = elapsed * 0.008;
     const filmWarpBoost = filmActive && filmAct === 4 ? 2.8 : (filmActive ? 1.15 : 1.0);
     starsNear.mat.uniforms.uTime.value = elapsed;
     starsMid.mat.uniforms.uTime.value = elapsed;
@@ -1582,12 +1776,15 @@ export function createSpatialWorld(canvas) {
       rippleStrength = 0;
     }
 
+    pointerWaveActive += (pointerWaveTarget - pointerWaveActive) * Math.min(1, dt * 6);
     wave.group.position.y = curWaveY;
     wave.mat.uniforms.uTime.value = elapsed;
     wave.mat.uniforms.uFreq.value = waveFreqCurrent;
     wave.mat.uniforms.uRippleAge.value = rippleAge;
     wave.mat.uniforms.uRippleStrength.value = rippleStrength;
     wave.mat.uniforms.uOpacity.value = curWaveOp;
+    wave.mat.uniforms.uPointerXZ.value.copy(pointerWaveXZ);
+    wave.mat.uniforms.uPointerActive.value = pointerWaveActive;
 
     const showBars = !filmActive && (activeSection === 'studio' || activeSection === 'work');
     wave.bars.visible = showBars;
@@ -1654,9 +1851,35 @@ export function createSpatialWorld(canvas) {
       const valid = ['dx4', 'rfsuite', 'drone', 'sumobot'];
       activeStudioModel = valid.includes(key) ? key : 'dx4';
       hoveredPart = null;
+      lockedInspect = null;
+      actionAge = 99;
+      actionBoost = 0;
       lastInspectKey = '';
       if (inspectCallback) inspectCallback(null);
       velYaw += 0.03;
+    },
+    setAutoSpin(enabled) {
+      autoSpin = Boolean(enabled);
+    },
+    triggerModelAction() {
+      actionAge = 0;
+      rippleAge = 0;
+      rippleStrength = 1;
+      const origin = (!filmActive && activeSection === 'studio' && activeStudioModel !== 'dx4')
+        ? studioRoot
+        : sculpture.root;
+      if (activeStudioModel === 'dx4' || activeSection !== 'studio') {
+        spawnShockwave(0xd9c5a0, origin);
+        spawnShockwave(0x8ec5f0, origin, null, 0.72);
+        velYaw += 0.075;
+      } else if (activeStudioModel === 'rfsuite') {
+        spawnShockwave(0x8ec5f0, origin);
+        spawnShockwave(0xd9c5a0, origin, null, 0.6);
+      } else if (activeStudioModel === 'drone') {
+        spawnShockwave(0x7ef2c2, origin, null, 0.85);
+      } else if (activeStudioModel === 'sumobot') {
+        spawnShockwave(0xffb74d, origin);
+      }
     },
     setCameraPreset(preset) {
       const valid = ['orbit', 'macro', 'top', 'side'];
@@ -1675,6 +1898,12 @@ export function createSpatialWorld(canvas) {
     },
     onInspectPart(cb) {
       inspectCallback = typeof cb === 'function' ? cb : null;
+    },
+    onExplodeChange(cb) {
+      explodeChangeCallback = typeof cb === 'function' ? cb : null;
+    },
+    onZoomChange(cb) {
+      zoomChangeCallback = typeof cb === 'function' ? cb : null;
     },
     setMaterialMode(mode) {
       materialMode = ['titanium', 'obsidian', 'wireframe'].includes(mode) ? mode : 'titanium';
@@ -1722,12 +1951,18 @@ export function createSpatialWorld(canvas) {
       window.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('pointercancel', onPointerUp);
+      window.removeEventListener('dblclick', onDoubleClick);
+      window.removeEventListener('wheel', onWheel);
+      window.removeEventListener('scroll', onScrollRects);
+      document.removeEventListener('pointerleave', onPointerLeaveWindow);
       window.removeEventListener('resize', onResize);
       window.removeEventListener('orientationchange', onResize);
       document.removeEventListener('visibilitychange', onVisibilityChange);
+      if (stageResizeObserver) stageResizeObserver.disconnect();
       if (window.visualViewport) {
         window.visualViewport.removeEventListener('resize', onResize);
       }
+      skyDome.texture.dispose();
       nebulaTexBlue.dispose();
       nebulaTexWarm.dispose();
       Object.values(studioModels).forEach((m) => m.dispose());

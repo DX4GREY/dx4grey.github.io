@@ -390,8 +390,8 @@ main {
   border-radius: 20px;
   border: 1px solid var(--border);
   background: var(--surface);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   padding: 24px;
   overflow: hidden;
   transition: border-color 0.24s var(--ease), background 0.24s var(--ease);
@@ -1090,21 +1090,108 @@ main {
   color: var(--accent);
 }
 
+.hero-stage.is-hovering-part,
+.studio-stage.is-hovering-part {
+  cursor: pointer;
+}
+
+.studio-cockpit {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(320px, 0.85fr);
+  gap: 18px;
+  align-items: stretch;
+}
+
+.studio-sidebar {
+  min-width: 0;
+  display: flex;
+}
+
 .studio-stage {
   position: relative;
   width: 100%;
-  height: clamp(300px, 48svh, 490px);
+  height: clamp(380px, 58svh, 580px);
   border-radius: 22px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.015), rgba(0, 0, 0, 0.12));
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.015), rgba(0, 0, 0, 0.14));
   pointer-events: auto;
   cursor: grab;
   touch-action: none;
-  margin-bottom: 16px;
+  overflow: hidden;
 }
 
 .studio-stage:active {
   cursor: grabbing;
+}
+
+.stage-quick-bar {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: auto;
+}
+
+.quick-btn {
+  min-width: 32px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(7, 10, 16, 0.72);
+  backdrop-filter: blur(10px);
+  color: var(--slate);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 0.2s var(--ease), background 0.2s var(--ease), color 0.2s var(--ease);
+}
+
+.quick-btn:hover {
+  border-color: rgba(255, 255, 255, 0.36);
+  color: var(--text);
+}
+
+.quick-btn.is-active {
+  border-color: rgba(217, 197, 160, 0.56);
+  background: rgba(217, 197, 160, 0.16);
+  color: var(--accent);
+}
+
+.stage-float-tip {
+  position: absolute;
+  z-index: 5;
+  max-width: 240px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(217, 197, 160, 0.48);
+  background: rgba(8, 12, 19, 0.88);
+  backdrop-filter: blur(10px);
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.42);
+}
+
+.stage-float-tip[hidden] {
+  display: none;
+}
+
+.stage-float-tip strong {
+  font-size: 11px;
+  color: var(--accent);
+}
+
+.stage-float-tip span {
+  font-size: 10px;
+  line-height: 1.4;
+  color: rgba(244, 246, 249, 0.86);
 }
 
 .reticle {
@@ -1159,11 +1246,12 @@ main {
 }
 
 .studio-dock {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(100px, 1fr)) auto auto;
-  align-items: center;
-  gap: 14px 16px;
-  padding: 16px 20px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 22px;
 }
 
 .control-group {
@@ -1197,7 +1285,9 @@ input[type='range'] {
 }
 
 .segmented {
-  display: inline-flex;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  width: 100%;
   padding: 4px;
   border-radius: 999px;
   border: 1px solid var(--border);
@@ -1206,7 +1296,7 @@ input[type='range'] {
 
 .seg-btn {
   pointer-events: auto;
-  padding: 6px 11px;
+  padding: 7px 10px;
   border-radius: 999px;
   border: 0;
   background: transparent;
@@ -1221,9 +1311,26 @@ input[type='range'] {
   color: #07090d;
 }
 
+.model-action-btn {
+  width: 100%;
+  padding: 12px 18px;
+}
+
 .studio-actions {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 8px;
+}
+
+.studio-shortcut-legend {
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  font-size: 10px;
+  line-height: 1.5;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  text-align: center;
 }
 
 /* Specimen Specs Card */
@@ -1979,38 +2086,31 @@ body.is-cinema .site-nav {
 }
 
 /* Responsive */
-@media (min-width: 1440px) {
+@media (min-width: 1600px) {
   :root {
-    --container: 1260px;
+    --container: 1360px;
+  }
+}
+
+@media (min-width: 1280px) and (max-width: 1599px) {
+  :root {
+    --container: 1220px;
   }
 }
 
 @media (max-height: 760px) and (min-width: 961px) {
   .hero-section {
-    min-height: min(92svh, 740px);
-    padding-top: 84px;
-    padding-bottom: 28px;
+    min-height: min(92svh, 720px);
+    padding-top: 82px;
+    padding-bottom: 24px;
   }
 
   .hero-stage {
-    height: clamp(270px, 44svh, 390px);
+    height: clamp(250px, 42svh, 360px);
   }
 }
 
-@media (max-width: 1180px) {
-  .studio-dock {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-
-  .studio-dock .control-group:nth-child(5) {
-    grid-column: span 2;
-  }
-
-  .studio-actions {
-    grid-column: span 2;
-    justify-content: flex-end;
-  }
-
+@media (max-width: 1240px) {
   .pillars-grid,
   .stack-grid,
   .workbench-grid,
@@ -2022,6 +2122,27 @@ body.is-cinema .site-nav {
 }
 
 @media (max-width: 1080px) {
+  .studio-cockpit {
+    grid-template-columns: 1fr;
+  }
+
+  .studio-stage {
+    height: clamp(320px, 50svh, 460px);
+  }
+
+  .studio-dock {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 18px;
+  }
+
+  .studio-dock .control-group:nth-child(5),
+  .model-action-btn,
+  .studio-actions,
+  .studio-shortcut-legend {
+    grid-column: 1 / -1;
+  }
+
   .projects-grid,
   .chapters-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2193,24 +2314,32 @@ body.is-cinema .site-nav {
     justify-content: space-between;
   }
 
+  .studio-shortcut-legend,
+  .stage-float-tip {
+    display: none !important;
+  }
+
   .studio-stage {
     height: clamp(230px, 36svh, 310px);
     border-radius: 18px;
   }
 
+  .stage-quick-bar {
+    top: 10px;
+    right: 10px;
+    gap: 4px;
+  }
+
+  .quick-btn {
+    min-width: 30px;
+    height: 30px;
+    padding: 0 8px;
+    font-size: 10px;
+  }
+
   .studio-dock {
-    grid-template-columns: 1fr;
-  }
-
-  .studio-dock .control-group:nth-child(5),
-  .studio-actions {
-    grid-column: span 1;
-  }
-
-  .segmented {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    width: 100%;
+    display: flex;
+    flex-direction: column;
   }
 
   .seg-btn {

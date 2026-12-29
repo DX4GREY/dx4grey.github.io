@@ -181,12 +181,14 @@ function createOledSpectrumTexture() {
     const row = new Float32Array(cols);
     history.push(row);
   }
-  let frameCount = 0;
+  let lastDraw = -1;
+  let drawTick = 0;
 
   const update = (elapsed, waveFreq = 1.0) => {
-    frameCount++;
-    // Throttle heavy canvas redraws gently while staying smooth
-    if (frameCount % 2 !== 0 && frameCount > 1) return;
+    // Throttle canvas redraws to ~15 FPS for crisp waterfall & smooth desktop performance
+    if (lastDraw >= 0 && elapsed - lastDraw < 0.065) return;
+    lastDraw = elapsed;
+    drawTick++;
 
     const wf = waveFreq;
     ctx.fillStyle = '#04080c';
@@ -234,7 +236,7 @@ function createOledSpectrumTexture() {
     }
 
     // Waterfall shift (bottom band)
-    if (frameCount % 4 === 0) {
+    if (drawTick % 2 === 0) {
       history.pop();
       history.unshift(row);
     }
@@ -533,8 +535,10 @@ export function buildEsp32RfSuite() {
     }
   });
 
-  const update = (dt, elapsed, explode = 0, waveFreq = 1.0, pulse = 0) => {
-    oled.update(elapsed, waveFreq);
+  const update = (dt, elapsed, explode = 0, waveFreq = 1.0, pulse = 0, actionBoost = 0) => {
+    const ab = THREE.MathUtils.clamp(actionBoost, 0, 1);
+    const effFreq = waveFreq + ab * 2.2;
+    oled.update(elapsed, effFreq);
     const e = THREE.MathUtils.clamp(explode, 0, 1);
 
     pcbGroup.position.y = -e * 0.55;
@@ -544,18 +548,20 @@ export function buildEsp32RfSuite() {
     oledGroup.position.z = 0.48 + e * 0.42;
 
     antennas.forEach((a, i) => {
-      a.rotation.x = (i === 0 ? -0.12 : 0.12) + Math.sin(elapsed * 0.8 + i) * 0.03;
+      a.rotation.x = (i === 0 ? -0.12 : 0.12) + Math.sin(elapsed * (0.8 + ab * 4.0) + i) * (0.03 + ab * 0.04);
     });
 
-    const lobeScale = 0.88 + e * 0.32 + pulse * 0.25 + Math.sin(elapsed * 2.2 * waveFreq) * 0.06;
+    const lobeScale = 0.88 + e * 0.32 + pulse * 0.25 + ab * 0.38 + Math.sin(elapsed * 2.2 * effFreq) * 0.06;
     lobeMaterials.forEach((m, i) => {
       m.uniforms.uTime.value = elapsed;
-      m.uniforms.uSpeed.value = 1.3 * waveFreq + i * 0.2;
-      m.uniforms.uPulse.value = pulse;
+      m.uniforms.uSpeed.value = 1.3 * effFreq + i * 0.2 + ab * 2.5;
+      m.uniforms.uPulse.value = Math.min(1, pulse + ab * 0.9);
+      m.uniforms.uOpacity.value = (i === lobeMaterials.length - 1 ? 0.16 : 0.26) + ab * 0.26;
     });
     rfEnvelope.scale.setScalar(lobeScale);
     rfEnvelope.position.y = 0.85 + e * 0.5;
-    ledTx.material.color.setHex(Math.sin(elapsed * 9.0 * waveFreq) > 0.1 ? 0xffd07a : 0x5c4620);
+    const txBlink = Math.sin(elapsed * (9.0 * effFreq + ab * 18.0)) > (ab > 0.2 ? -0.2 : 0.1);
+    ledTx.material.color.setHex(txBlink ? (ab > 0.25 ? 0x9de6ff : 0xffd07a) : 0x5c4620);
   };
 
   const dispose = () => {
@@ -738,7 +744,8 @@ export function buildDetailedMiniDrone() {
     }
   });
 
-  const update = (dt, elapsed, explode = 0, waveFreq = 1.0, pulse = 0) => {
+  const update = (dt, elapsed, explode = 0, waveFreq = 1.0, pulse = 0, actionBoost = 0) => {
+    const ab = THREE.MathUtils.clamp(actionBoost, 0, 1);
     const e = THREE.MathUtils.clamp(explode, 0, 1);
     frameGroup.position.y = -e * 0.45;
     fcGroup.position.y = 0.12 - e * 0.05;
@@ -747,7 +754,15 @@ export function buildDetailedMiniDrone() {
     motorsGroup.position.y = e * 0.35;
     propsGroup.position.y = e * 0.92;
 
-    const spinSpeed = (22 + waveFreq * 12 + pulse * 18);
+    // Signature Throttle Test: spool RPM, hover lift & subtle pitch/roll bank
+    root.position.y = -0.15 + ab * 0.45 + Math.sin(elapsed * 7.5) * 0.03 * ab;
+    root.rotation.x = Math.sin(elapsed * 4.2) * 0.12 * ab;
+    root.rotation.z = Math.cos(elapsed * 3.6) * 0.14 * ab;
+    if (!rotorBlurMat.wireframe) {
+      rotorBlurMat.opacity = Math.min(0.62, 0.22 + ab * 0.36);
+    }
+
+    const spinSpeed = 22 + waveFreq * 12 + pulse * 18 + ab * 55;
     rotors.forEach((r) => {
       r.pivot.rotation.y += dt * spinSpeed * r.dir;
     });
@@ -914,7 +929,12 @@ export function buildDetailedSumobot() {
     }
   });
 
-  const update = (dt, elapsed, explode = 0, waveFreq = 1.0, pulse = 0) => {
+  const scanBaseColors = [0x7cb8e8, 0xd9c5a0, 0x7cb8e8];
+  const scanAlertColor = new THREE.Color(0xffb74d);
+  const scanTempColor = new THREE.Color();
+
+  const update = (dt, elapsed, explode = 0, waveFreq = 1.0, pulse = 0, actionBoost = 0) => {
+    const ab = THREE.MathUtils.clamp(actionBoost, 0, 1);
     const e = THREE.MathUtils.clamp(explode, 0, 1);
     chassisGroup.position.y = -e * 0.28;
     internalsGroup.position.y = e * 0.14;
@@ -923,16 +943,22 @@ export function buildDetailedSumobot() {
     sensorGroup.position.y = e * 0.96;
     sensorGroup.position.z = -e * 0.3;
 
+    // Signature Arena Attack: forward lunge, nose pitch, burst wheel spin & amber target-lock cones
+    root.position.z = -ab * 0.48;
+    root.rotation.x = ab * 0.14;
+
     wheels.forEach((w) => {
       w.pivot.position.x = w.baseX + Math.sign(w.baseX) * e * 0.48;
-      w.pivot.rotation.x -= dt * (2.6 + waveFreq * 1.4);
+      w.pivot.rotation.x -= dt * (2.6 + waveFreq * 1.4 + ab * 16);
     });
 
-    scanMats.forEach((m) => {
+    scanMats.forEach((m, i) => {
       m.uniforms.uTime.value = elapsed;
-      m.uniforms.uSpeed.value = 1.8 * waveFreq;
-      m.uniforms.uPulse.value = pulse;
-      m.uniforms.uOpacity.value = 0.2 + e * 0.16;
+      m.uniforms.uSpeed.value = 1.8 * waveFreq + ab * 3.8;
+      m.uniforms.uPulse.value = Math.min(1, pulse + ab * 0.95);
+      m.uniforms.uOpacity.value = 0.2 + e * 0.16 + ab * 0.38;
+      scanTempColor.setHex(scanBaseColors[i] || 0x7cb8e8).lerp(scanAlertColor, ab);
+      m.uniforms.uColor.value.copy(scanTempColor);
     });
   };
 
