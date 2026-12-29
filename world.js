@@ -328,6 +328,52 @@ export function createSpatialWorld(canvas) {
   const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 80);
   camera.position.set(0, 0.2, 9.2);
 
+  const getViewportTier = () => {
+    const w = window.innerWidth;
+    if (w <= 600) return 'mobile';
+    if (w <= 1024) return 'tablet';
+    return 'desktop';
+  };
+
+  const updateCameraProjection = () => {
+    const w = Math.max(1, window.innerWidth);
+    const h = Math.max(1, window.innerHeight);
+    const aspect = w / h;
+    camera.aspect = aspect;
+    // Widen vertical FOV smoothly on portrait screens so horizontal framing never clips the orbital rings
+    if (aspect < 1) {
+      camera.fov = Math.min(68, Math.max(40, 40 / Math.max(0.58, Math.pow(aspect, 0.62))));
+    } else {
+      camera.fov = aspect > 2.0 ? 37 : 40;
+    }
+    camera.updateProjectionMatrix();
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(w, h);
+  };
+  updateCameraProjection();
+
+  const heroStageEl = document.querySelector('.hero-stage');
+  const studioStageEl = document.querySelector('.studio-stage');
+  const getStageWorldPos = (el, targetZ, camZ) => {
+    if (!el) return null;
+    const rect = el.getBoundingClientRect();
+    const w = Math.max(1, window.innerWidth);
+    const h = Math.max(1, window.innerHeight);
+    if (rect.width < 20 || rect.height < 20) return null;
+    if (rect.bottom < 0 || rect.top > h) return null;
+    const cx = rect.left + rect.width * 0.5;
+    const cy = rect.top + rect.height * 0.5;
+    const ndcX = (cx / w) * 2 - 1;
+    const ndcY = -(cy / h) * 2 + 1;
+    const dist = Math.max(1, camZ - targetZ);
+    const vHalf = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5)) * dist;
+    const hHalf = vHalf * camera.aspect;
+    const x = ndcX * hHalf;
+    const y = ndcY * vHalf + 0.12;
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+    return { x, y };
+  };
+
   // Subtle physical accent lights complementing PMREM softboxes
   const keyLight = new THREE.DirectionalLight(0xf3f6fa, 1.35);
   keyLight.position.set(5, 7, 8);
@@ -394,8 +440,6 @@ export function createSpatialWorld(canvas) {
   let velYaw = 0;
   let velPitch = 0;
 
-  const isMobile = () => window.innerWidth <= 900;
-
   const onPointerMove = (e) => {
     pointerX = (e.clientX / window.innerWidth) * 2 - 1;
     pointerY = -(e.clientY / window.innerHeight) * 2 + 1;
@@ -435,9 +479,7 @@ export function createSpatialWorld(canvas) {
   };
 
   const onResize = () => {
-    camera.aspect = window.innerWidth / window.innerHeight;
-    camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
+    updateCameraProjection();
   };
 
   window.addEventListener('pointermove', onPointerMove, { passive: true });
@@ -445,48 +487,77 @@ export function createSpatialWorld(canvas) {
   window.addEventListener('pointerup', onPointerUp, { passive: true });
   window.addEventListener('pointercancel', onPointerUp, { passive: true });
   window.addEventListener('resize', onResize, { passive: true });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', onResize, { passive: true });
+  }
 
-  // Chapter choreography presets
+  // Chapter choreography presets with 4-tier responsive sizing & stage-rect alignment
   const getTargetTransform = () => {
-    const mobile = isMobile();
+    const w = window.innerWidth;
+    const isTiny = w <= 420;
+    const tier = getViewportTier();
+    const isNarrow = tier !== 'desktop';
+    const scaleBase = isTiny ? 0.5 : (tier === 'mobile' ? 0.58 : (tier === 'tablet' ? 0.78 : 0.96));
+
     if (activeSection === 'identity') {
-      return mobile
-        ? { x: 0, y: 1.5, z: -2.2, scale: 0.62, camZ: 10.2, waveY: -4.2, waveOpacity: 0.1 }
-        : { x: 3.15, y: 0.2, z: -0.9, scale: 0.96, camZ: 9.4, waveY: -3.8, waveOpacity: 0.11 };
+      return tier === 'mobile'
+        ? { x: 0, y: 2.15, z: -3.2, scale: isTiny ? 0.48 : 0.54, camZ: 10.6, waveY: -4.4, waveOpacity: 0.09 }
+        : tier === 'tablet'
+          ? { x: 0, y: 1.9, z: -3.0, scale: 0.7, camZ: 10.4, waveY: -4.2, waveOpacity: 0.1 }
+          : { x: 3.15, y: 0.2, z: -0.9, scale: 0.92, camZ: 9.4, waveY: -3.8, waveOpacity: 0.11 };
     }
     if (activeSection === 'work') {
-      return mobile
-        ? { x: 0, y: 0.8, z: -4.0, scale: 0.58, camZ: 10.5, waveY: -3.1, waveOpacity: 0.16 }
-        : { x: -3.3, y: 0.3, z: -2.2, scale: 0.8, camZ: 9.8, waveY: -3.2, waveOpacity: 0.16 };
+      return isNarrow
+        ? { x: 0, y: 0.9, z: -4.2, scale: isTiny ? 0.46 : (tier === 'mobile' ? 0.5 : 0.66), camZ: 10.8, waveY: -3.2, waveOpacity: 0.15 }
+        : { x: -3.3, y: 0.3, z: -2.2, scale: 0.78, camZ: 9.8, waveY: -3.2, waveOpacity: 0.16 };
     }
     if (activeSection === 'studio') {
-      return mobile
-        ? { x: 0, y: 0.45, z: -0.4, scale: 0.72, camZ: 9.2, waveY: -3.0, waveOpacity: 0.22 }
-        : { x: 0, y: 0.25, z: 0.6, scale: 1.08, camZ: 8.4, waveY: -2.9, waveOpacity: 0.24 };
+      const z = tier === 'mobile' ? -0.6 : (tier === 'tablet' ? -0.2 : 0.5);
+      const camZ = tier === 'mobile' ? 9.6 : (tier === 'tablet' ? 9.0 : 8.6);
+      const pos = getStageWorldPos(studioStageEl, z, camZ);
+      return {
+        x: pos ? pos.x : 0,
+        y: pos ? pos.y : (tier === 'mobile' ? 0.4 : 0.2),
+        z,
+        scale: isTiny ? 0.56 : (tier === 'mobile' ? 0.64 : (tier === 'tablet' ? 0.84 : 0.98)),
+        camZ,
+        waveY: tier === 'mobile' ? -3.4 : -2.95,
+        waveOpacity: 0.22
+      };
     }
     if (activeSection === 'certs') {
-      return mobile
-        ? { x: 0, y: 1.2, z: -4.4, scale: 0.55, camZ: 10.5, waveY: -3.5, waveOpacity: 0.12 }
-        : { x: 3.55, y: 0.15, z: -2.6, scale: 0.72, camZ: 10.2, waveY: -3.4, waveOpacity: 0.13 };
+      return isNarrow
+        ? { x: 0, y: 1.2, z: -4.5, scale: isTiny ? 0.46 : (tier === 'mobile' ? 0.5 : 0.64), camZ: 10.8, waveY: -3.6, waveOpacity: 0.11 }
+        : { x: 3.55, y: 0.15, z: -2.6, scale: 0.7, camZ: 10.2, waveY: -3.4, waveOpacity: 0.13 };
     }
     if (activeSection === 'signal') {
-      return mobile
-        ? { x: 0, y: 1.25, z: -2.0, scale: 0.62, camZ: 9.8, waveY: -2.55, waveOpacity: 0.2 }
-        : { x: 0, y: 1.05, z: -2.2, scale: 0.78, camZ: 9.6, waveY: -2.65, waveOpacity: 0.22 };
+      return isNarrow
+        ? { x: 0, y: 1.45, z: -2.6, scale: isTiny ? 0.48 : (tier === 'mobile' ? 0.54 : 0.68), camZ: 10.2, waveY: -2.7, waveOpacity: 0.19 }
+        : { x: 0, y: 1.05, z: -2.2, scale: 0.76, camZ: 9.6, waveY: -2.65, waveOpacity: 0.22 };
     }
-    // hero default
-    return mobile
-      ? { x: 0, y: -1.15, z: -0.8, scale: 0.68, camZ: 10.2, waveY: -3.6, waveOpacity: 0.15 }
-      : { x: 2.35, y: 0.12, z: 0.15, scale: 1.02, camZ: 9.1, waveY: -3.4, waveOpacity: 0.15 };
+    // hero default: lock sculpture directly to .hero-stage bounding rect center
+    const z = tier === 'mobile' ? -0.6 : 0.15;
+    const camZ = tier === 'mobile' ? 9.8 : (tier === 'tablet' ? 9.6 : 9.1);
+    const pos = getStageWorldPos(heroStageEl, z, camZ);
+    return {
+      x: pos ? pos.x : (isNarrow ? 0 : 2.35),
+      y: pos ? pos.y : (isNarrow ? 1.35 : 0.12),
+      z,
+      scale: scaleBase,
+      camZ,
+      waveY: tier === 'mobile' ? -3.9 : -3.4,
+      waveOpacity: 0.15
+    };
   };
 
-  let curX = isMobile() ? 0 : 2.35;
-  let curY = isMobile() ? -1.15 : 0.12;
-  let curZ = 0;
-  let curScale = isMobile() ? 0.68 : 1.02;
-  let curCamZ = 9.2;
-  let curWaveY = -3.4;
-  let curWaveOp = 0.15;
+  const initTgt = getTargetTransform();
+  let curX = initTgt.x;
+  let curY = initTgt.y;
+  let curZ = initTgt.z;
+  let curScale = initTgt.scale;
+  let curCamZ = initTgt.camZ;
+  let curWaveY = initTgt.waveY;
+  let curWaveOp = initTgt.waveOpacity;
 
   let elapsed = 0;
   let disposed = false;
@@ -649,6 +720,9 @@ export function createSpatialWorld(canvas) {
       window.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('pointercancel', onPointerUp);
       window.removeEventListener('resize', onResize);
+      if (window.visualViewport) {
+        window.visualViewport.removeEventListener('resize', onResize);
+      }
       renderer.dispose();
     }
   };

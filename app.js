@@ -258,7 +258,7 @@ function renderCertificates() {
           <span>ISSUED <b>${escapeHtml(formatDate(c.date))}</b></span>
           <span>ID <b>${escapeHtml(c.credentialId || 'N/A')}</b></span>
         </div>
-        <div style="display:flex;flex-wrap:wrap;gap:10px;">
+        <div class="cert-actions">
           <button class="btn-primary small" type="button" data-cert-idx="${idx}">Inspect Certificate</button>
           <a class="btn-glass small" href="${escapeHtml(c.pdf || c.image)}" target="_blank" rel="noreferrer">Open PDF ↗</a>
         </div>
@@ -287,6 +287,14 @@ function renderLinks() {
   `;
 }
 
+function syncBodyLock() {
+  const locked =
+    certModal.classList.contains('is-open') ||
+    cliModal.classList.contains('is-open') ||
+    mobileNav.classList.contains('is-open');
+  document.body.classList.toggle('is-locked', locked);
+}
+
 function openCertModal(index) {
   const cert = state.certificates[index];
   if (!cert) return;
@@ -300,11 +308,13 @@ function openCertModal(index) {
   certModalPdf.href = cert.pdf || cert.image;
   certModal.classList.add('is-open');
   certModal.setAttribute('aria-hidden', 'false');
+  syncBodyLock();
 }
 
 function closeCertModal() {
   certModal.classList.remove('is-open');
   certModal.setAttribute('aria-hidden', 'true');
+  syncBodyLock();
 }
 
 function appendCliLine(text, cls = '') {
@@ -384,18 +394,21 @@ function openCliModal() {
   }
   cliModal.classList.add('is-open');
   cliModal.setAttribute('aria-hidden', 'false');
+  syncBodyLock();
   window.setTimeout(() => cliInput.focus(), 120);
 }
 
 function closeCliModal() {
   cliModal.classList.remove('is-open');
   cliModal.setAttribute('aria-hidden', 'true');
+  syncBodyLock();
 }
 
 function setMobileNav(open) {
   mobileNav.classList.toggle('is-open', open);
   mobileNav.setAttribute('aria-hidden', String(!open));
   menuToggleBtn.setAttribute('aria-expanded', String(open));
+  syncBodyLock();
 }
 
 function setupScrollChoreography() {

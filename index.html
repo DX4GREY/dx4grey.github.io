@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
   <meta name="description" content="The Grey Space: Editorial interactive 3D portfolio of Muhammad Dani Setiawan (DX4GREY). Backend developer, system tweaking, Linux kernels, embedded RF hardware, and robotics." />
   <meta name="theme-color" content="#080a0d" />
   <title>DX4GREY | The Grey Space</title>
@@ -246,19 +246,21 @@
         </div>
         <button id="cert-close" class="icon-close" type="button" aria-label="Close certificate">×</button>
       </div>
-      <div class="cert-modal-media">
-        <img id="cert-modal-img" src="" alt="Certificate preview" />
-      </div>
-      <div class="cert-modal-foot">
-        <div class="cert-meta-row mono">
-          <span>ISSUED <b id="cert-modal-date">-</b></span>
-          <span>ID <b id="cert-modal-id">-</b></span>
+      <div class="cert-modal-scroll">
+        <div class="cert-modal-media">
+          <img id="cert-modal-img" src="" alt="Certificate preview" />
         </div>
-        <p id="cert-modal-desc" class="muted"></p>
-        <a id="cert-modal-pdf" class="btn-primary small" href="#" target="_blank" rel="noreferrer">
-          <span>Open Original PDF</span>
-          <span aria-hidden="true">↗</span>
-        </a>
+        <div class="cert-modal-foot">
+          <div class="cert-meta-row mono">
+            <span>ISSUED <b id="cert-modal-date">-</b></span>
+            <span>ID <b id="cert-modal-id">-</b></span>
+          </div>
+          <p id="cert-modal-desc" class="muted"></p>
+          <a id="cert-modal-pdf" class="btn-primary small" href="#" target="_blank" rel="noreferrer">
+            <span>Open Original PDF</span>
+            <span aria-hidden="true">↗</span>
+          </a>
+        </div>
       </div>
     </div>
   </div>
