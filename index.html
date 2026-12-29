@@ -1,130 +1,287 @@
-<!doctype html>
-<html lang="id">
+<!DOCTYPE html>
+<html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="description" data-content-attr="content.meta.description" content="" />
-  <title data-content="meta.title"></title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;700&family=Anton&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="The Grey Space: Editorial interactive 3D portfolio of Muhammad Dani Setiawan (DX4GREY). Backend developer, system tweaking, Linux kernels, embedded RF hardware, and robotics." />
+  <meta name="theme-color" content="#080a0d" />
+  <title>DX4GREY | The Grey Space</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+      }
+    }
+  </script>
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <div class="intro-screen" data-intro aria-hidden="true"><div class="intro-lottie" data-intro-lottie></div><div class="intro-word" data-intro-word hidden></div></div>
-  <div class="custom-scrollbar" data-custom-scrollbar aria-hidden="true"><span data-scroll-thumb></span></div>
-  <div class="cursor-dot"></div>
-  <div class="cursor-ring"></div>
+  <canvas id="world" aria-hidden="true"></canvas>
+  <div class="ambient-vignette" aria-hidden="true"></div>
+  <div class="scroll-rail" aria-hidden="true"><span id="scroll-progress"></span></div>
 
-  <header class="nav">
-    <a class="wordmark" href="#top"><span data-content="meta.brand"></span><span>.</span></a>
-    <button class="drawer-backdrop" type="button" data-content-attr="aria-label.nav.close" aria-label=""></button>
-    <nav id="site-nav" data-content-attr="aria-label.nav.menuLabel" aria-label="" aria-hidden="false">
-      <div class="drawer-head"><span class="mono" data-content="nav.menuLabel"></span><button class="drawer-close" type="button" data-content-attr="aria-label.nav.close" aria-label="">×</button></div>
-      <a href="#work" data-content="nav.work"></a>
-      <a href="#certificates" data-content="nav.certificates"></a>
-      <a href="#about" data-content="nav.about"></a>
-      <a href="#expertise" data-content="nav.expertise"></a>
-      <a href="#contact" data-content="nav.contact"></a>
+  <!-- Minimal Floating Glass Header -->
+  <header class="site-nav" id="site-nav">
+    <a class="brand-link" href="#hero" aria-label="DX4GREY Home">
+      <svg viewBox="0 0 120 120" width="24" height="24" fill="none" aria-hidden="true">
+        <circle cx="60" cy="60" r="52" stroke="currentColor" stroke-width="7" />
+        <path d="M28 28 L92 92 M92 28 L28 92" stroke="currentColor" stroke-width="10" />
+        <path d="M46 15 L60 29 L74 15 M46 105 L60 91 L74 105" stroke="currentColor" stroke-width="6" />
+      </svg>
+      <span class="mono">DX4GREY</span>
+    </a>
+
+    <nav class="nav-links" aria-label="Primary navigation">
+      <a href="#identity" data-nav="identity">Identity</a>
+      <a href="#work" data-nav="work">Work</a>
+      <a href="#studio" data-nav="studio">3D Studio</a>
+      <a href="#certs" data-nav="certs">Certs</a>
+      <a href="#signal" data-nav="signal">Signal</a>
     </nav>
-    <button class="menu" type="button" data-content-attr="aria-label.nav.open" aria-label="" aria-expanded="false" aria-controls="site-nav"><span></span><span></span><span></span></button>
+
+    <div class="nav-actions">
+      <button id="cli-open-btn" class="nav-icon-btn mono" type="button" title="Open interactive terminal" aria-label="Open interactive terminal">&gt;_</button>
+      <button id="menu-toggle-btn" class="nav-menu-btn" type="button" aria-label="Toggle menu" aria-expanded="false" aria-controls="mobile-nav">
+        <span></span><span></span>
+      </button>
+    </div>
   </header>
 
-  <main id="top">
-    <section class="hero page-grid">
-      <div class="hero-top mono"><span data-content="hero.eyebrow"></span><span data-content="hero.copyright"></span></div>
-      <div class="hero-center">
-        <div class="hero-kicker glitch-target reveal" data-content="hero.kicker"></div>
-        <h1 class="hero-title glitch-target reveal" data-content="hero.title"></h1>
-        <div class="hero-sub reveal">
-          <span data-content="hero.categories.0"></span><i></i><span data-content="hero.categories.1"></span><i></i><span data-content="hero.categories.2"></span>
-        </div>
+  <!-- Mobile Navigation Drawer -->
+  <div id="mobile-nav" class="mobile-nav" aria-hidden="true">
+    <div class="mobile-nav-panel">
+      <div class="mobile-nav-head">
+        <span class="mono muted">NAVIGATION</span>
+        <button id="mobile-nav-close" class="icon-close" type="button" aria-label="Close menu">×</button>
       </div>
-      <div class="hero-bottom">
-        <div class="hero-note reveal" data-content="hero.note"></div>
-        <div class="scroll-cue reveal"><span data-content="hero.scroll"></span><b>↓</b></div>
-        <div class="stamp"><span data-content="hero.stampTitle"></span><br><small><span data-content="hero.stampSubtitle.0"></span><br><span data-content="hero.stampSubtitle.1"></span></small><b>↗</b></div>
-      </div>
-    </section>
-
-    <div class="marquee"><div data-content="marquee"></div><div data-content="marquee"></div></div>
-
-    <section id="about" class="dark section page-grid">
-      <div class="section-index mono" data-content="about.index"></div>
-      <div class="about-grid">
-        <aside class="github-profile reveal" aria-label="GitHub profile">
-          <div class="github-profile-top">
-            <span class="mono" data-content="about.profileLabel"></span>
-            <span class="profile-status"><i></i> <span data-content="about.public"></span></span>
-          </div>
-          <div class="github-avatar-wrap"><img src="https://avatars.githubusercontent.com/u/139307763?s=512&v=4" data-content-attr="alt.about.avatarAlt" alt="" loading="lazy" decoding="async"></div>
-          <div class="github-name-row"><div><h3 data-content="about.name"></h3><p data-content="about.handle"></p></div><a href="https://github.com/DX4GREY" target="_blank" rel="noreferrer" data-content-attr="aria-label.about.profileLinkLabel" aria-label="">↗</a></div>
-          <p class="github-bio"><span data-content="about.bio"></span> <span data-content="about.bioDivider"></span> <span data-content="about.bioFocus"></span></p>
-          <div class="github-meta"><span data-content="about.location"></span><span data-content="about.university"></span></div>
-          <div class="github-stats"><div><b data-content="about.stats.0.0"></b><span data-content="about.stats.0.1"></span></div><div><b data-content="about.stats.1.0"></b><span data-content="about.stats.1.1"></span></div><div><b data-content="about.stats.2.0"></b><span data-content="about.stats.2.1"></span></div></div>
-          <a class="telegram-link" href="https://t.me/Dx4Grey" target="_blank" rel="noreferrer"><span data-content="about.telegram"></span><b>↗</b></a>
-        </aside>
-        <div class="about-copy reveal">
-          <p class="eyebrow mono" data-content="about.eyebrow"></p>
-          <h2><span data-content="about.heading.before"></span> <em data-content="about.heading.emphasis"></em></h2>
-          <div class="copy-columns">
-            <p data-content="about.paragraphs.0"></p><p data-content="about.paragraphs.1"></p>
-          </div>
-          <div class="facts"><div><small data-content="about.facts.0.0"></small><b data-content="about.facts.0.1"></b></div><div><small data-content="about.facts.1.0"></small><b data-content="about.facts.1.1"></b></div><div><small data-content="about.facts.2.0"></small><b data-content="about.facts.2.1"></b></div><div><small data-content="about.facts.3.0"></small><b data-content="about.facts.3.1"></b></div></div>
-        </div>
-      </div>
-    </section>
-
-    <section id="expertise" class="dark expertise section page-grid">
-      <div class="section-index mono" data-content="expertise.index"></div>
-      <div class="expertise-head reveal"><div><h2><span data-content="expertise.heading.0"></span><br><span data-content="expertise.heading.1"></span></h2><p data-content="expertise.description"></p></div></div>
-      <div class="skills">
-        <article class="skill reveal"><span data-content="expertise.skills.0.0"></span><div><h3 data-content="expertise.skills.0.1"></h3><p data-content="expertise.skills.0.2"></p></div><b>↗</b></article>
-        <article class="skill reveal"><span data-content="expertise.skills.1.0"></span><div><h3 data-content="expertise.skills.1.1"></h3><p data-content="expertise.skills.1.2"></p></div><b>↗</b></article>
-        <article class="skill reveal"><span data-content="expertise.skills.2.0"></span><div><h3 data-content="expertise.skills.2.1"></h3><p data-content="expertise.skills.2.2"></p></div><b>↗</b></article>
-        <article class="skill reveal"><span data-content="expertise.skills.3.0"></span><div><h3 data-content="expertise.skills.3.1"></h3><p data-content="expertise.skills.3.2"></p></div><b>↗</b></article>
-      </div>
-    </section>
-
-    <section id="work" class="dark work section page-grid">
-      <div class="work-title reveal"><span class="giant" data-content="work.title"></span><span class="drip">••</span></div>
-      <div class="work-meta mono"><span data-content="work.index"></span><span data-content="work.instruction"></span></div>
-      <div class="project-list" data-github-work aria-live="polite"><p class="work-loading mono" data-content="work.loading"></p></div>
-    </section>
-
-    <section id="certificates" class="dark certificates section page-grid">
-      <div class="section-index mono" data-content="certificates.index"></div>
-      <div class="certificates-head reveal">
-        <div>
-          <p class="eyebrow mono" data-content="certificates.eyebrow"></p>
-          <h2><span data-content="certificates.heading.0"></span><br><em data-content="certificates.heading.1"></em></h2>
-        </div>
-        <p data-content="certificates.description"></p>
-      </div>
-      <div class="certificate-list" data-certificates aria-live="polite"><p class="work-loading mono" data-content="certificates.loading"></p></div>
-    </section>
-
-    <div class="certificate-modal" data-certificate-modal aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="certificate-modal-title">
-      <div class="certificate-modal-backdrop" data-certificate-close></div>
-      <div class="certificate-modal-panel">
-        <div class="certificate-modal-head"><span class="mono" data-content="certificates.modalLabel"></span><button type="button" class="certificate-modal-close" data-certificate-close data-content-attr="aria-label.certificates.close" aria-label="">×</button></div>
-        <div class="certificate-modal-body">
-          <div class="certificate-modal-preview" data-certificate-preview></div>
-          <div class="certificate-modal-details"><p class="certificate-issuer mono" data-certificate-issuer></p><h2 id="certificate-modal-title" data-certificate-title></h2><p data-certificate-description></p><dl class="certificate-meta mono"><div><dt data-content="certificates.issued"></dt><dd data-certificate-date></dd></div><div><dt data-content="certificates.credentialId"></dt><dd data-certificate-id></dd></div></dl><a class="certificate-modal-source" data-certificate-source target="_blank" rel="noreferrer"><span data-content="certificates.openCredential"></span><span>↗</span></a></div>
-        </div>
-      </div>
+      <a href="#identity"><span>01</span>Identity &amp; Philosophy</a>
+      <a href="#work"><span>02</span>Selected Work</a>
+      <a href="#studio"><span>03</span>3D Studio</a>
+      <a href="#certs"><span>04</span>Certificates</a>
+      <a href="#signal"><span>05</span>Signal &amp; Contact</a>
     </div>
+  </div>
 
-    <section id="contact" class="contact page-grid">
-      <div class="section-index mono" data-content="contact.index"></div>
-      <div class="contact-inner reveal"><p class="mono" data-content="contact.eyebrow"></p><h2><span data-content="contact.heading.0"></span><br><em data-content="contact.heading.1"></em><br><span data-content="contact.heading.2"></span></h2><div class="contact-links"><a href="https://t.me/Dx4Grey" target="_blank" rel="noreferrer" class="email"><span data-content="contact.telegram"></span><span>↗</span></a><a href="https://github.com/DX4GREY" target="_blank" rel="noreferrer" class="email"><span data-content="contact.github"></span><span>↗</span></a><a href="https://github.com/sponsors/DX4GREY" target="_blank" rel="noreferrer" class="email sponsor-link"><span data-content="contact.sponsors"></span><span>↗</span></a></div></div>
-      <div class="contact-foot mono"><span data-content="contact.open"></span><span data-content="contact.worldwide"></span></div>
+  <main>
+    <!-- 01 HERO -->
+    <section id="hero" class="section hero-section" data-section="hero">
+      <div class="hero-grid">
+        <div class="hero-copy reveal">
+          <p class="eyebrow mono"><span class="eyebrow-dot"></span>THE GREY SPACE · INDONESIA</p>
+          <h1 class="hero-title">DX4GREY</h1>
+          <p class="hero-name">Muhammad Dani Setiawan</p>
+          <p class="hero-desc">
+            Backend developer and systems tinkerer crafting Linux kernels, embedded RF tools, and quiet digital instruments between software and hardware.
+          </p>
+          <div class="hero-cta">
+            <a class="btn-primary" href="#work">
+              <span>Explore Work</span>
+              <span aria-hidden="true">↓</span>
+            </a>
+            <button id="hero-explode-btn" class="btn-glass" type="button">
+              <span id="hero-explode-label">Explode 3D Mark</span>
+            </button>
+          </div>
+          <p class="hero-hint mono">Drag anywhere on the open space to rotate the 3D emblem</p>
+        </div>
+        <div class="hero-stage" data-drag-stage aria-hidden="true"></div>
+      </div>
+
+      <a class="scroll-cue mono" href="#identity" aria-label="Scroll to Identity">
+        <span>Scroll</span>
+        <span class="scroll-line"></span>
+      </a>
     </section>
+
+    <!-- 02 IDENTITY & PHILOSOPHY -->
+    <section id="identity" class="section" data-section="identity">
+      <div class="section-inner">
+        <div class="section-head reveal">
+          <p class="eyebrow mono">01 · IDENTITY &amp; PHILOSOPHY</p>
+          <h2 class="section-title">Form follows<br />quiet intent.</h2>
+        </div>
+
+        <div class="identity-layout">
+          <div class="identity-col">
+            <article class="glass-card profile-card reveal" id="profile-card"></article>
+            <div class="pillars-grid reveal" id="pillars-grid"></div>
+          </div>
+
+          <div class="identity-col">
+            <div class="glass-card reveal">
+              <p class="card-kicker mono">NAME PHILOSOPHY · DX4GREY</p>
+              <div id="name-philosophy" class="phil-list"></div>
+            </div>
+
+            <div class="glass-card reveal">
+              <div class="card-head-row">
+                <p class="card-kicker mono">LOGO PHILOSOPHY</p>
+                <span class="card-note mono">Hover to illuminate 3D layer</span>
+              </div>
+              <div id="logo-philosophy" class="logo-list"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03 SELECTED WORK -->
+    <section id="work" class="section" data-section="work">
+      <div class="section-inner">
+        <div class="section-head-split reveal">
+          <div>
+            <p class="eyebrow mono">02 · SELECTED WORK</p>
+            <h2 class="section-title">Systems, kernels<br />&amp; RF hardware.</h2>
+          </div>
+          <div class="filter-bar" id="work-filters" role="tablist" aria-label="Filter projects">
+            <button class="pill-btn is-active" data-filter="all" type="button">All</button>
+            <button class="pill-btn" data-filter="systems" type="button">Systems</button>
+            <button class="pill-btn" data-filter="embedded" type="button">Embedded</button>
+            <button class="pill-btn" data-filter="kernel" type="button">Kernel</button>
+          </div>
+        </div>
+
+        <div id="projects-grid" class="projects-grid"></div>
+
+        <div class="section-foot-link reveal">
+          <a id="repos-all-link" class="btn-glass" href="https://github.com/DX4GREY?tab=repositories" target="_blank" rel="noreferrer">
+            <span>View all repositories on GitHub</span>
+            <span aria-hidden="true">↗</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04 INTERACTIVE 3D STUDIO -->
+    <section id="studio" class="section studio-section" data-section="studio">
+      <div class="section-inner studio-inner">
+        <div class="section-head centered reveal">
+          <p class="eyebrow mono">03 · INTERACTIVE 3D STUDIO</p>
+          <h2 class="section-title">Inspect the geometry.</h2>
+          <p class="section-sub">Drag the centerpiece to rotate, separate its architectural layers, tune the 2.4 GHz wave lattice, or switch studio finishes.</p>
+        </div>
+
+        <div class="studio-stage" data-drag-stage aria-label="Interactive 3D viewport stage">
+          <span class="stage-corner tl mono" aria-hidden="true">DX4 / MONOGRAM</span>
+          <span class="stage-corner tr mono" aria-hidden="true">DRAG TO ORBIT</span>
+        </div>
+
+        <div class="studio-dock glass-card reveal" role="region" aria-label="3D Studio Controls">
+          <div class="control-group">
+            <div class="control-label mono">
+              <span>Explode Layers</span>
+              <b id="explode-value">0%</b>
+            </div>
+            <input id="explode-slider" type="range" min="0" max="100" step="1" value="0" aria-label="Explode 3D geometry layers" />
+          </div>
+
+          <div class="control-group">
+            <div class="control-label mono">
+              <span>Signal Wave</span>
+              <b id="wave-value">2.4 GHz</b>
+            </div>
+            <input id="wave-slider" type="range" min="40" max="240" step="5" value="100" aria-label="Signal wave frequency" />
+          </div>
+
+          <div class="control-group">
+            <div class="control-label mono"><span>Finish</span></div>
+            <div class="segmented" id="material-switcher">
+              <button class="seg-btn is-active" data-material="titanium" type="button">Titanium</button>
+              <button class="seg-btn" data-material="obsidian" type="button">Obsidian</button>
+              <button class="seg-btn" data-material="wireframe" type="button">Wire</button>
+            </div>
+          </div>
+
+          <div class="control-actions">
+            <button id="pulse-btn" class="btn-primary small" type="button">Pulse Wave</button>
+            <button id="reset-btn" class="btn-glass small" type="button">Reset</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 05 CERTIFICATES -->
+    <section id="certs" class="section" data-section="certs">
+      <div class="section-inner">
+        <div class="section-head reveal">
+          <p class="eyebrow mono">04 · CREDENTIALS</p>
+          <h2 class="section-title">Proof of practice.</h2>
+        </div>
+
+        <div id="certs-list" class="certs-list"></div>
+      </div>
+    </section>
+
+    <!-- 06 SIGNAL & LITERARY FOOTER -->
+    <footer id="signal" class="section footer-section" data-section="signal">
+      <div class="section-inner footer-inner">
+        <p class="eyebrow mono reveal">05 · SIGNAL</p>
+        <h2 class="footer-heading reveal">Built in the quiet space<br />between craft and curiosity.</h2>
+
+        <div id="contact-links" class="contact-row reveal"></div>
+
+        <blockquote id="literary-quote" class="literary-quote reveal">
+          Between light and shadow lies the grey, where wonder and ruin meet, and restraint chooses what remains undone.
+        </blockquote>
+
+        <div class="footer-meta mono reveal">
+          <span>© 2026 DX4GREY · Muhammad Dani Setiawan</span>
+          <a href="#hero">Back to top ↑</a>
+        </div>
+      </div>
+    </footer>
   </main>
 
-  <footer class="dark"><span data-content="footer.copyright"></span><span data-content="footer.built"></span><a href="#top" data-content="footer.backTop"></a></footer>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie.min.js"></script>
-  <script src="script.js"></script>
+  <!-- Certificate Lightbox Modal -->
+  <div id="cert-modal" class="modal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="cert-modal-title">
+    <div class="modal-backdrop" id="cert-backdrop"></div>
+    <div class="modal-dialog cert-dialog">
+      <div class="modal-head">
+        <div>
+          <p class="card-kicker mono" id="cert-modal-issuer">ISSUER</p>
+          <h3 id="cert-modal-title">Certificate</h3>
+        </div>
+        <button id="cert-close" class="icon-close" type="button" aria-label="Close certificate">×</button>
+      </div>
+      <div class="cert-modal-media">
+        <img id="cert-modal-img" src="" alt="Certificate preview" />
+      </div>
+      <div class="cert-modal-foot">
+        <div class="cert-meta-row mono">
+          <span>ISSUED <b id="cert-modal-date">-</b></span>
+          <span>ID <b id="cert-modal-id">-</b></span>
+        </div>
+        <p id="cert-modal-desc" class="muted"></p>
+        <a id="cert-modal-pdf" class="btn-primary small" href="#" target="_blank" rel="noreferrer">
+          <span>Open Original PDF</span>
+          <span aria-hidden="true">↗</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Optional Quick Terminal Modal -->
+  <div id="cli-modal" class="modal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="cli-modal-title">
+    <div class="modal-backdrop" id="cli-backdrop"></div>
+    <div class="modal-dialog cli-dialog">
+      <div class="modal-head">
+        <div>
+          <p class="card-kicker mono">DX4GREY@GREY-SPACE</p>
+          <h3 id="cli-modal-title">Terminal</h3>
+        </div>
+        <button id="cli-close" class="icon-close" type="button" aria-label="Close terminal">×</button>
+      </div>
+      <div id="cli-output" class="cli-output mono"></div>
+      <form id="cli-form" class="cli-form" autocomplete="off">
+        <span class="cli-prompt mono">$</span>
+        <input id="cli-input" class="cli-input mono" type="text" placeholder="help, whoami, philosophy, explode 80, material obsidian..." spellcheck="false" />
+      </form>
+    </div>
+  </div>
+
+  <script type="module" src="app.js"></script>
 </body>
 </html>
