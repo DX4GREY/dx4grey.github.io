@@ -606,34 +606,36 @@ export function createStoryFilmSystem(scene) {
 
   const getCameraPose = (actIndex, actProgress, aspect, elapsed) => {
     const p = Math.max(0, Math.min(1, actProgress));
-    const portraitPad = aspect < 1 ? 1.1 : 1.0;
+    const aspectPad = aspect < 1
+      ? Math.min(1.26, 1.0 + (1 - aspect) * 0.42)
+      : (aspect > 2.0 ? 0.94 : 1.0);
     const center = actCenters[actIndex] || actCenters[0];
     camLook.copy(center);
 
     if (actIndex === 0) {
       const ang = -0.35 + p * 0.9;
-      const dist = (7.2 - p * 1.4) * portraitPad;
+      const dist = (7.2 - p * 1.4) * aspectPad;
       camPos.set(center.x + Math.sin(ang) * dist, center.y + 0.5 - p * 0.3, center.z + Math.cos(ang) * dist);
     } else if (actIndex === 1) {
       const ang = -0.75 + p * 1.2;
-      const dist = 8.4 * portraitPad;
+      const dist = 8.4 * aspectPad;
       camPos.set(center.x + Math.sin(ang) * dist, center.y + 0.8 + Math.sin(p * Math.PI) * 1.2, center.z + Math.cos(ang) * dist);
       camLook.set(center.x - 0.8, center.y + 0.2, center.z);
     } else if (actIndex === 2) {
       const ang = -0.4 + p * 2.1;
-      const dist = (9.4 - p * 1.2) * portraitPad;
+      const dist = (9.4 - p * 1.2) * aspectPad;
       camPos.set(center.x + Math.sin(ang) * dist, center.y + 1.8 - p * 1.0, center.z + Math.cos(ang) * dist);
     } else if (actIndex === 3) {
       const ang = 0.65 - p * 1.3;
-      const dist = (8.8 - p * 1.5) * portraitPad;
+      const dist = (8.8 - p * 1.5) * aspectPad;
       camPos.set(center.x + Math.sin(ang) * dist, center.y + 1.2 + Math.cos(p * Math.PI) * 0.6, center.z + Math.cos(ang) * dist);
     } else if (actIndex === 4) {
       const ang = p * 2.8;
-      const dist = (10.8 - p * 1.6) * portraitPad;
+      const dist = (10.8 - p * 1.6) * aspectPad;
       camPos.set(center.x + Math.sin(ang) * dist, center.y + 0.4 + p * 3.1, center.z + Math.cos(ang) * dist);
     } else {
       const ang = elapsed * 0.22 - 0.4;
-      const dist = (7.4 + p * 2.6) * portraitPad;
+      const dist = (7.4 + p * 2.6) * aspectPad;
       camPos.set(center.x + Math.sin(ang) * dist, center.y + 0.6 + p * 0.9, center.z + Math.cos(ang) * dist);
     }
 

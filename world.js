@@ -444,9 +444,16 @@ export function createSpatialWorld(canvas) {
 
   const getViewportTier = () => {
     const w = window.innerWidth;
-    if (w <= 600) return 'mobile';
-    if (w <= 1024) return 'tablet';
+    if (w <= 640) return 'mobile';
+    if (w <= 960) return 'tablet';
     return 'desktop';
+  };
+
+  const getVisibleHalfExtents = (targetZ, camZ) => {
+    const dist = Math.max(1, camZ - targetZ);
+    const vHalf = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5)) * dist;
+    const hHalf = vHalf * camera.aspect;
+    return { dist, vHalf, hHalf };
   };
 
   const updateCameraProjection = () => {
@@ -455,9 +462,11 @@ export function createSpatialWorld(canvas) {
     const aspect = w / h;
     camera.aspect = aspect;
     if (aspect < 1) {
-      camera.fov = Math.min(68, Math.max(40, 40 / Math.max(0.58, Math.pow(aspect, 0.62))));
+      camera.fov = Math.min(68, Math.max(40, 40 / Math.max(0.56, Math.pow(aspect, 0.62))));
+    } else if (h <= 500) {
+      camera.fov = 44;
     } else {
-      camera.fov = aspect > 2.0 ? 37 : 40;
+      camera.fov = aspect > 2.0 ? 36 : 40;
     }
     camera.updateProjectionMatrix();
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -476,15 +485,16 @@ export function createSpatialWorld(canvas) {
     if (rect.bottom < 0 || rect.top > h) return null;
     const cx = rect.left + rect.width * 0.5;
     const cy = rect.top + rect.height * 0.5;
-    const ndcX = (cx / w) * 2 - 1;
-    const ndcY = -(cy / h) * 2 + 1;
-    const dist = Math.max(1, camZ - targetZ);
-    const vHalf = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5)) * dist;
-    const hHalf = vHalf * camera.aspect;
+    const ndcX = THREE.MathUtils.clamp((cx / w) * 2 - 1, -0.85, 0.85);
+    const ndcY = THREE.MathUtils.clamp(-(cy / h) * 2 + 1, -0.78, 0.78);
+    const { vHalf, hHalf } = getVisibleHalfExtents(targetZ, camZ);
     const x = ndcX * hHalf;
-    const y = ndcY * vHalf + 0.1;
-    if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
-    return { x, y };
+    const y = ndcY * vHalf + 0.08;
+    const stageWorldW = (rect.width / w) * hHalf * 2;
+    const stageWorldH = (rect.height / h) * vHalf * 2;
+    const fitScale = THREE.MathUtils.clamp(Math.min(stageWorldW, stageWorldH) / 7.4, 0.36, 1.04);
+    if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(fitScale)) return null;
+    return { x, y, fitScale };
   };
 
   // Studio + celestial accent lighting
@@ -606,8 +616,10 @@ export function createSpatialWorld(canvas) {
   let velPitch = 0;
 
   const onPointerMove = (e) => {
-    pointerX = (e.clientX / window.innerWidth) * 2 - 1;
-    pointerY = -(e.clientY / window.innerHeight) * 2 + 1;
+    if (e.pointerType !== 'touch') {
+      pointerX = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
+      pointerY = -(e.clientY / Math.max(1, window.innerHeight)) * 2 + 1;
+    }
 
     if (dragActive) {
       const dx = e.clientX - lastDragX;
@@ -651,73 +663,95 @@ export function createSpatialWorld(canvas) {
   window.addEventListener('pointerup', onPointerUp, { passive: true });
   window.addEventListener('pointercancel', onPointerUp, { passive: true });
   window.addEventListener('resize', onResize, { passive: true });
+  window.addEventListener('orientationchange', onResize, { passive: true });
   if (window.visualViewport) {
     window.visualViewport.addEventListener('resize', onResize, { passive: true });
   }
 
-  // Chapter choreography presets with 4-tier responsive sizing & stage-rect alignment
+  // Chapter choreography presets with viewport-proportional sizing & stage-rect alignment
   const getTargetTransform = () => {
     const w = window.innerWidth;
+    const h = window.innerHeight;
     const isTiny = w <= 420;
+    const isCompactHeight = h <= 540 && w > h;
     const tier = getViewportTier();
     const isNarrow = tier !== 'desktop';
-    const scaleBase = isTiny ? 0.5 : (tier === 'mobile' ? 0.58 : (tier === 'tablet' ? 0.78 : 0.96));
 
-    if (activeSection === 'identity') {
-      return tier === 'mobile'
-        ? { x: 0, y: 2.15, z: -3.2, scale: isTiny ? 0.46 : 0.52, camZ: 10.6, waveY: -4.4, waveOpacity: 0.09 }
-        : tier === 'tablet'
-          ? { x: 0, y: 1.9, z: -3.0, scale: 0.68, camZ: 10.4, waveY: -4.2, waveOpacity: 0.1 }
-          : { x: 3.15, y: 0.2, z: -1.1, scale: 0.9, camZ: 9.6, waveY: -3.8, waveOpacity: 0.11 };
+    const getBgMetrics = (z, camZ, desktopScale, narrowRatio) => {
+      const { hHalf, vHalf } = getVisibleHalfExtents(z, camZ);
+      const sideX = Math.min(4.2, Math.max(2.15, hHalf * 0.44));
+      const narrowScale = THREE.MathUtils.clamp(Math.min(hHalf, vHalf) * narrowRatio, 0.36, 0.72);
+      const scale = isNarrow ? narrowScale : Math.min(desktopScale, THREE.MathUtils.clamp(hHalf * 0.145, 0.62, desktopScale));
+      return { sideX, scale };
+    };
+
+    if (activeSection === 'about') {
+      const z = isNarrow ? -3.1 : -1.1;
+      const camZ = isNarrow ? 10.6 : 9.6;
+      const { sideX, scale } = getBgMetrics(z, camZ, 0.9, 0.125);
+      return isNarrow
+        ? { x: 0, y: tier === 'mobile' ? 2.0 : 1.8, z, scale, camZ, waveY: -4.4, waveOpacity: 0.09 }
+        : { x: sideX, y: 0.2, z, scale, camZ, waveY: -3.8, waveOpacity: 0.11 };
     }
     if (activeSection === 'story') {
+      const z = isNarrow ? -4.2 : -2.0;
+      const camZ = isNarrow ? 10.2 : 9.2;
+      const { sideX, scale } = getBgMetrics(z, camZ, 0.88, 0.13);
       return isNarrow
-        ? { x: 0, y: 1.5, z: -4.2, scale: isTiny ? 0.48 : 0.56, camZ: 10.2, waveY: -3.6, waveOpacity: 0.16 }
-        : { x: 3.1, y: 0.35, z: -2.0, scale: 0.88, camZ: 9.2, waveY: -3.2, waveOpacity: 0.19 };
-    }
-    if (activeSection === 'journey') {
-      return isNarrow
-        ? { x: 0, y: 1.2, z: -4.6, scale: isTiny ? 0.44 : 0.5, camZ: 10.9, waveY: -3.5, waveOpacity: 0.13 }
-        : { x: -3.45, y: 0.25, z: -2.4, scale: 0.76, camZ: 10.0, waveY: -3.4, waveOpacity: 0.14 };
+        ? { x: 0, y: 1.45, z, scale, camZ, waveY: -3.6, waveOpacity: 0.16 }
+        : { x: sideX, y: 0.32, z, scale, camZ, waveY: -3.2, waveOpacity: 0.19 };
     }
     if (activeSection === 'work') {
+      const z = isNarrow ? -4.4 : -2.4;
+      const camZ = isNarrow ? 10.8 : 10.0;
+      const { sideX, scale } = getBgMetrics(z, camZ, 0.76, 0.115);
       return isNarrow
-        ? { x: 0, y: 0.9, z: -4.4, scale: isTiny ? 0.44 : (tier === 'mobile' ? 0.48 : 0.64), camZ: 10.8, waveY: -3.2, waveOpacity: 0.15 }
-        : { x: 3.4, y: 0.25, z: -2.4, scale: 0.76, camZ: 10.0, waveY: -3.2, waveOpacity: 0.16 };
+        ? { x: 0, y: 0.95, z, scale, camZ, waveY: -3.2, waveOpacity: 0.15 }
+        : { x: sideX, y: 0.24, z, scale, camZ, waveY: -3.2, waveOpacity: 0.16 };
     }
     if (activeSection === 'studio') {
-      const z = tier === 'mobile' ? -0.6 : (tier === 'tablet' ? -0.2 : 0.45);
-      const camZ = tier === 'mobile' ? 9.8 : (tier === 'tablet' ? 9.2 : 8.7);
+      const z = tier === 'mobile' ? -0.6 : (tier === 'tablet' ? -0.2 : 0.35);
+      const camZ = tier === 'mobile' ? 9.8 : (tier === 'tablet' ? 9.2 : (isCompactHeight ? 9.4 : 8.7));
       const pos = getStageWorldPos(studioStageEl, z, camZ);
+      const fallbackScale = isTiny ? 0.48 : (tier === 'mobile' ? 0.56 : (tier === 'tablet' ? 0.76 : 0.92));
       return {
         x: pos ? pos.x : 0,
-        y: pos ? pos.y : (tier === 'mobile' ? 0.4 : 0.2),
+        y: pos ? pos.y : (tier === 'mobile' ? 0.35 : 0.18),
         z,
-        scale: isTiny ? 0.54 : (tier === 'mobile' ? 0.62 : (tier === 'tablet' ? 0.82 : 0.96)),
+        scale: pos ? pos.fitScale : fallbackScale,
         camZ,
         waveY: tier === 'mobile' ? -3.4 : -3.0,
         waveOpacity: 0.22
       };
     }
     if (activeSection === 'certs') {
+      const z = isNarrow ? -4.5 : -2.8;
+      const camZ = isNarrow ? 10.8 : 10.4;
+      const { sideX, scale } = getBgMetrics(z, camZ, 0.68, 0.112);
       return isNarrow
-        ? { x: 0, y: 1.2, z: -4.5, scale: isTiny ? 0.44 : (tier === 'mobile' ? 0.48 : 0.62), camZ: 10.8, waveY: -3.6, waveOpacity: 0.11 }
-        : { x: -3.5, y: 0.15, z: -2.8, scale: 0.68, camZ: 10.4, waveY: -3.4, waveOpacity: 0.13 };
+        ? { x: 0, y: 1.15, z, scale, camZ, waveY: -3.6, waveOpacity: 0.11 }
+        : { x: -sideX, y: 0.15, z, scale, camZ, waveY: -3.4, waveOpacity: 0.13 };
     }
     if (activeSection === 'signal') {
+      const z = isNarrow ? -2.8 : -2.4;
+      const camZ = isNarrow ? 10.4 : 9.8;
+      const { scale } = getBgMetrics(z, camZ, 0.76, 0.12);
       return isNarrow
-        ? { x: 0, y: 1.45, z: -2.8, scale: isTiny ? 0.46 : (tier === 'mobile' ? 0.52 : 0.66), camZ: 10.4, waveY: -2.7, waveOpacity: 0.19 }
-        : { x: 0, y: 1.1, z: -2.4, scale: 0.76, camZ: 9.8, waveY: -2.65, waveOpacity: 0.22 };
+        ? { x: 0, y: 1.4, z, scale, camZ, waveY: -2.7, waveOpacity: 0.19 }
+        : { x: 0, y: 1.1, z, scale, camZ, waveY: -2.65, waveOpacity: 0.22 };
     }
     // hero default locked to .hero-stage bounding rect center
     const z = tier === 'mobile' ? -0.6 : 0.1;
-    const camZ = tier === 'mobile' ? 10.0 : (tier === 'tablet' ? 9.6 : 9.2);
+    const camZ = tier === 'mobile' ? 10.0 : (tier === 'tablet' ? 9.6 : (isCompactHeight ? 9.6 : 9.2));
     const pos = getStageWorldPos(heroStageEl, z, camZ);
+    const { hHalf } = getVisibleHalfExtents(z, camZ);
+    const fallbackX = isNarrow ? 0 : Math.min(2.8, hHalf * 0.34);
+    const fallbackScale = isTiny ? 0.48 : (tier === 'mobile' ? 0.56 : (tier === 'tablet' ? 0.74 : 0.92));
     return {
-      x: pos ? pos.x : (isNarrow ? 0 : 2.35),
-      y: pos ? pos.y : (isNarrow ? 1.35 : 0.12),
+      x: pos ? pos.x : fallbackX,
+      y: pos ? pos.y : (isNarrow ? 1.25 : 0.12),
       z,
-      scale: scaleBase,
+      scale: pos ? pos.fitScale : fallbackScale,
       camZ,
       waveY: tier === 'mobile' ? -3.9 : -3.4,
       waveOpacity: 0.15
@@ -959,7 +993,7 @@ export function createSpatialWorld(canvas) {
       filmLookCurrent.lerp(pose.lookAt, camLerp);
       camera.lookAt(filmLookCurrent);
     } else {
-      normalCamTarget.set(pointerX * 0.45, pointerY * 0.28 + 0.15, curCamZ);
+      normalCamTarget.set(pointerX * 0.32, pointerY * 0.2 + 0.12, curCamZ);
       camera.position.lerp(normalCamTarget, Math.min(1, dt * 3.4));
       filmLookCurrent.lerp(normalLookTarget, Math.min(1, dt * 3.4));
       camera.lookAt(filmLookCurrent);
@@ -1024,6 +1058,7 @@ export function createSpatialWorld(canvas) {
       window.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('pointercancel', onPointerUp);
       window.removeEventListener('resize', onResize);
+      window.removeEventListener('orientationchange', onResize);
       if (window.visualViewport) {
         window.visualViewport.removeEventListener('resize', onResize);
       }

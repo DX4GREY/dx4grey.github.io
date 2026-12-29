@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
-  <meta name="description" content="The Grey Space: Kinetic typographic and deep-space 3D portfolio of Muhammad Dani Setiawan (DX4GREY). Backend developer, Linux kernel tweaking, embedded RF hardware, and robotics." />
-  <meta name="theme-color" content="#06080c" />
+  <meta name="description" content="The Grey Space: Minimalist deep-space 3D portfolio and animated origin film of Muhammad Dani Setiawan (DX4GREY)." />
+  <meta name="theme-color" content="#07090d" />
   <title>DX4GREY | The Grey Space</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Anton&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet" />
   <script type="importmap">
     {
       "imports": {
@@ -20,22 +20,12 @@
 </head>
 <body>
   <canvas id="world" aria-hidden="true"></canvas>
-  <div class="space-grid-overlay" aria-hidden="true"></div>
   <div class="ambient-vignette" aria-hidden="true"></div>
 
-  <!-- Desktop Side Telemetry Rails -->
-  <aside class="side-rail left mono" aria-hidden="true">
-    <span>DX4GREY // ORBITAL ARCHIVE</span>
-  </aside>
-  <aside class="side-rail right mono" aria-hidden="true">
-    <span id="rail-sector">SEC 01 · 00%</span>
-    <div class="scroll-track"><span id="scroll-progress"></span></div>
-  </aside>
-
-  <!-- Minimal Floating Glass Header -->
+  <!-- Minimal Floating Navbar -->
   <header class="site-nav" id="site-nav">
     <a class="brand-link" href="#hero" aria-label="DX4GREY Home">
-      <svg viewBox="0 0 120 120" width="24" height="24" fill="none" aria-hidden="true">
+      <svg viewBox="0 0 120 120" width="22" height="22" fill="none" aria-hidden="true">
         <circle cx="60" cy="60" r="52" stroke="currentColor" stroke-width="7" />
         <path d="M28 28 L92 92 M92 28 L28 92" stroke="currentColor" stroke-width="10" />
         <path d="M46 15 L60 29 L74 15 M46 105 L60 91 L74 105" stroke="currentColor" stroke-width="6" />
@@ -44,20 +34,18 @@
     </a>
 
     <nav class="nav-links" aria-label="Primary navigation">
-      <a href="#identity" data-nav="identity">Identity</a>
+      <a href="#about" data-nav="about">About</a>
       <a href="#story" data-nav="story">Story</a>
+      <a href="#studio" data-nav="studio">Studio</a>
       <a href="#work" data-nav="work">Work</a>
-      <a href="#studio" data-nav="studio">3D Studio</a>
       <a href="#certs" data-nav="certs">Certs</a>
-      <a href="#signal" data-nav="signal">Signal</a>
     </nav>
 
     <div class="nav-actions">
-      <button id="auto-explore-nav-btn" class="nav-auto-btn mono" type="button" title="Watch Real-Time 3D Origin Film">
-        <span class="pulse-dot" aria-hidden="true"></span>
-        <span>3D Film</span>
+      <button id="film-nav-btn" class="nav-film-btn mono" type="button" title="Watch Real-Time 3D Story Film">
+        <span aria-hidden="true">▶</span>
+        <span>Film</span>
       </button>
-      <button id="cli-open-btn" class="nav-icon-btn mono" type="button" title="Open interactive terminal" aria-label="Open interactive terminal">&gt;_</button>
       <button id="menu-toggle-btn" class="nav-menu-btn" type="button" aria-label="Toggle menu" aria-expanded="false" aria-controls="mobile-nav">
         <span></span><span></span>
       </button>
@@ -68,185 +56,104 @@
   <div id="mobile-nav" class="mobile-nav" aria-hidden="true">
     <div class="mobile-nav-panel">
       <div class="mobile-nav-head">
-        <span class="mono muted">NAVIGATION</span>
+        <span class="mono muted">MENU</span>
         <button id="mobile-nav-close" class="icon-close" type="button" aria-label="Close menu">×</button>
       </div>
-      <a href="#identity"><span>01</span>Identity &amp; Philosophy</a>
-      <a href="#story"><span>02</span>Origin Story Cinema</a>
-      <a href="#work"><span>03</span>Selected Work</a>
-      <a href="#studio"><span>04</span>3D Space Studio</a>
+      <a href="#about"><span>01</span>About &amp; Philosophy</a>
+      <a href="#story"><span>02</span>3D Origin Story</a>
+      <a href="#studio"><span>03</span>3D Studio</a>
+      <a href="#work"><span>04</span>Selected Work</a>
       <a href="#certs"><span>05</span>Credentials</a>
-      <a href="#signal"><span>06</span>Signal &amp; Contact</a>
+      <a href="#signal"><span>06</span>Contact</a>
     </div>
   </div>
 
   <main>
-    <!-- 01 HERO: KINETIC TYPOGRAPHY IN DEEP SPACE -->
+    <!-- 01 HERO -->
     <section id="hero" class="section hero-section" data-section="hero">
-      <div class="bg-watermark" id="hero-watermark" aria-hidden="true">GREY SPACE</div>
-
       <div class="hero-grid">
         <div class="hero-copy reveal">
-          <p class="eyebrow mono"><span class="eyebrow-dot"></span>SECTOR 01 · DEEP SPACE PORTFOLIO · INDONESIA</p>
+          <p class="eyebrow mono">INDONESIA · UNTIRTA</p>
           <h1 class="hero-title">DX4GREY</h1>
-          <p class="hero-echo text-stroke" aria-hidden="true">THE GREY SPACE</p>
-          <p class="hero-name">Muhammad Dani Setiawan · Backend, Kernel &amp; RF Tinkerer</p>
+          <p class="hero-name">Muhammad Dani Setiawan</p>
           <p class="hero-desc">
-            Exploring the quiet margin between software and silicon from Sultan Ageng Tirtayasa University (UNTIRTA): Linux kernels, Android chroot tooling, 2.4 GHz RF analyzers, and competitive robotics.
+            Backend developer and systems tinkerer working between Linux kernels, embedded RF hardware, and open-source tools.
           </p>
           <div class="hero-cta">
-            <button id="hero-auto-btn" class="btn-primary" type="button">
+            <button id="hero-film-btn" class="btn-primary" type="button">
               <span aria-hidden="true">▶</span>
-              <span>Watch 3D Film</span>
+              <span>Watch 3D Story</span>
             </button>
-            <a class="btn-glass" href="#story">
-              <span>6 Acts</span>
+            <a class="btn-glass" href="#work">
+              <span>Selected Work</span>
               <span aria-hidden="true">↓</span>
             </a>
-            <button id="hero-explode-btn" class="btn-glass" type="button">
-              <span id="hero-explode-label">Explode 3D Core</span>
-            </button>
-            <button id="hero-pulse-btn" class="btn-glass" type="button">Pulse Wave</button>
-          </div>
-          <div class="telemetry-strip mono" id="hero-telemetry">
-            <div class="tel-item"><b id="stat-repos">67</b><span>REPOS</span></div>
-            <div class="tel-item"><b id="stat-stars">80</b><span>STARS</span></div>
-            <div class="tel-item"><b id="stat-followers">26</b><span>FOLLOWERS</span></div>
-            <div class="tel-item"><b id="stat-since">2023</b><span>SINCE</span></div>
           </div>
         </div>
         <div class="hero-stage" data-drag-stage aria-hidden="true"></div>
       </div>
-
-      <a class="scroll-cue mono" href="#identity" aria-label="Scroll to Identity">
-        <span>Scroll</span>
-        <span class="scroll-line"></span>
-      </a>
     </section>
 
-    <!-- DUAL KINETIC TYPOGRAPHIC MARQUEE BAND -->
-    <div class="marquee-band" aria-hidden="true">
-      <div class="marquee-row solid">
-        <div class="marquee-track" id="marquee-primary"></div>
-      </div>
-      <div class="marquee-row hollow">
-        <div class="marquee-track reverse" id="marquee-secondary"></div>
-      </div>
-    </div>
-
-    <!-- 02 IDENTITY, DOSSIER & PHILOSOPHY -->
-    <section id="identity" class="section" data-section="identity">
+    <!-- 02 ABOUT & PHILOSOPHY -->
+    <section id="about" class="section" data-section="about">
       <div class="section-inner">
-        <div class="chapter-header reveal">
-          <span class="chapter-num text-stroke" aria-hidden="true">01</span>
-          <div class="chapter-copy">
-            <p class="eyebrow mono">IDENTITY &amp; PHILOSOPHY</p>
-            <h2 class="section-title">Form follows<br /><span class="text-stroke-inline">quiet intent.</span></h2>
-          </div>
+        <div class="section-head reveal">
+          <p class="eyebrow mono">01 · ABOUT &amp; PHILOSOPHY</p>
+          <h2 class="section-title">Form follows quiet intent.</h2>
         </div>
 
-        <div class="identity-layout">
-          <div class="identity-col">
-            <article class="glass-card profile-card reveal" id="profile-card"></article>
-            <div class="glass-card reveal">
-              <div class="card-head-row">
-                <p class="card-kicker mono">TECH ARSENAL MATRIX</p>
-                <span class="card-note mono">Languages · Kernel · RF · Web</span>
-              </div>
-              <div id="stack-matrix" class="stack-matrix"></div>
-            </div>
-          </div>
+        <div class="about-grid">
+          <article class="glass-card reveal" id="profile-card"></article>
 
-          <div class="identity-col">
+          <div class="about-col">
             <div class="glass-card reveal">
-              <p class="card-kicker mono">NAME PHILOSOPHY · DX4GREY</p>
+              <p class="card-kicker mono">NAME · DX4GREY</p>
               <div id="name-philosophy" class="phil-list"></div>
             </div>
 
             <div class="glass-card reveal">
               <div class="card-head-row">
-                <p class="card-kicker mono">LOGO PHILOSOPHY</p>
-                <span class="card-note mono">Hover or tap to light 3D layer</span>
+                <p class="card-kicker mono">LOGO MONOGRAM</p>
+                <span class="card-note mono">Hover or tap to highlight</span>
               </div>
               <div id="logo-philosophy" class="logo-list"></div>
             </div>
           </div>
         </div>
-
-        <div id="pillars-grid" class="pillars-grid reveal"></div>
       </div>
     </section>
 
-    <!-- 03 REAL-TIME 3D ORIGIN FILM SHOWCASE -->
-    <section id="story" class="section story-section" data-section="story">
+    <!-- 03 3D ORIGIN STORY BANNER -->
+    <section id="story" class="section" data-section="story">
       <div class="section-inner">
-        <div class="chapter-header split reveal">
-          <div class="chapter-left">
-            <span class="chapter-num text-stroke" aria-hidden="true">02</span>
-            <div class="chapter-copy">
-              <p class="eyebrow mono">3D ANIMATED SHORT FILM · 6 ACTS</p>
-              <h2 class="section-title">Origin story,<br /><span class="text-stroke-inline">in real-time 3D.</span></h2>
+        <article class="glass-card story-banner reveal">
+          <div class="story-banner-top">
+            <div>
+              <p class="eyebrow mono">02 · 3D ANIMATED SHORT FILM</p>
+              <h2 class="section-title">From a threat to the Grey Space.</h2>
+              <p class="story-lead">
+                Watch a real-time 6-act Three.js animation tracing the real story from Grade 6 SD curiosity, Termux, Shell Bash during COVID, Sketchware to AIDE, and Linux awakening in SMA to GitHub and hardware today.
+              </p>
             </div>
-          </div>
-          <div class="story-header-actions">
-            <button id="story-watch-btn" class="btn-primary" type="button">
+            <button id="story-watch-btn" class="btn-primary story-play-cta" type="button">
               <span aria-hidden="true">▶</span>
-              <span>Play Full 3D Film</span>
+              <span>Play 3D Film</span>
             </button>
           </div>
-        </div>
-
-        <p class="story-lead reveal">
-          A continuous, real-time Three.js animated film tracing Muhammad Dani Setiawan's real path from Grade 6 SD curiosity to Termux, Shell Bash, Sketchware, AIDE, Linux, GitHub, RF hardware, and robotics. Select any act below to jump directly into its 3D scene.
-        </p>
-
-        <div id="story-acts-grid" class="acts-grid reveal"></div>
-
-        <div class="milestones-wrap reveal">
-          <p class="card-kicker mono">GITHUB &amp; COMPETITION LOG · 2023 TO 2026</p>
-          <div id="timeline-list" class="timeline-strip"></div>
-        </div>
+          <div id="story-pills" class="story-pills" role="group" aria-label="Jump to film act"></div>
+        </article>
       </div>
     </section>
 
-    <!-- 04 SELECTED WORK ARCHIVE -->
-    <section id="work" class="section" data-section="work">
+    <!-- 04 INTERACTIVE 3D STUDIO -->
+    <section id="studio" class="section" data-section="studio">
       <div class="section-inner">
-        <div class="chapter-header split reveal">
-          <div class="chapter-left">
-            <span class="chapter-num text-stroke" aria-hidden="true">03</span>
-            <div class="chapter-copy">
-              <p class="eyebrow mono">SELECTED WORK ARCHIVE</p>
-              <h2 class="section-title">Systems, kernels<br /><span class="text-stroke-inline">&amp; RF hardware.</span></h2>
-            </div>
+        <div class="section-head-split reveal">
+          <div>
+            <p class="eyebrow mono">03 · 3D SPACE STUDIO</p>
+            <h2 class="section-title">Inspect the core.</h2>
           </div>
-          <div class="filter-bar" id="work-filters" role="tablist" aria-label="Filter projects">
-            <button class="pill-btn is-active" data-filter="all" type="button">All</button>
-            <button class="pill-btn" data-filter="systems" type="button">Systems</button>
-            <button class="pill-btn" data-filter="embedded" type="button">Embedded</button>
-            <button class="pill-btn" data-filter="kernel" type="button">Kernel</button>
-            <button class="pill-btn" data-filter="security" type="button">Security</button>
-          </div>
-        </div>
-
-        <div id="projects-grid" class="projects-grid"></div>
-
-        <div class="section-foot-link reveal">
-          <a id="repos-all-link" class="btn-glass" href="https://github.com/DX4GREY?tab=repositories" target="_blank" rel="noreferrer">
-            <span>Browse all repositories on GitHub</span>
-            <span aria-hidden="true">↗</span>
-          </a>
-        </div>
-      </div>
-    </section>
-
-    <!-- 05 INTERACTIVE 3D SPACE STUDIO -->
-    <section id="studio" class="section studio-section" data-section="studio">
-      <div class="section-inner studio-inner">
-        <div class="section-head centered reveal">
-          <p class="eyebrow mono">04 · INTERACTIVE 3D SPACE STUDIO</p>
-          <h2 class="section-title">Sculpt the <span class="text-stroke-inline">orbital core.</span></h2>
-          <p class="section-sub">Drag 360° inside the stage to orbit the titanium monogram, separate architectural layers, sweep the 2.4 GHz wave lattice, adjust deep-space warp velocity, or launch a shockwave pulse.</p>
+          <span class="card-note mono" id="stage-readout">TITANIUM · 0%</span>
         </div>
 
         <div class="studio-stage" data-drag-stage aria-label="Interactive 3D viewport stage">
@@ -254,33 +161,23 @@
           <span class="reticle tr" aria-hidden="true"></span>
           <span class="reticle bl" aria-hidden="true"></span>
           <span class="reticle br" aria-hidden="true"></span>
-          <span class="stage-corner tl mono" aria-hidden="true">DX4 / MONOGRAM · ORBITAL</span>
-          <span class="stage-corner tr mono" aria-hidden="true" id="stage-readout">TITANIUM · 0%</span>
+          <span class="stage-hint mono" aria-hidden="true">Drag 360° to orbit</span>
         </div>
 
-        <div class="studio-dock glass-card reveal" role="region" aria-label="3D Studio Controls">
+        <div class="glass-card studio-dock reveal" role="region" aria-label="3D Studio Controls">
           <div class="control-group">
-            <div class="control-label mono">
-              <span>Explode Core</span>
-              <b id="explode-value">0%</b>
-            </div>
-            <input id="explode-slider" type="range" min="0" max="100" step="1" value="0" aria-label="Explode 3D geometry layers" />
+            <div class="control-label mono"><span>Explode</span><b id="explode-value">0%</b></div>
+            <input id="explode-slider" type="range" min="0" max="100" step="1" value="0" aria-label="Explode 3D layers" />
           </div>
 
           <div class="control-group">
-            <div class="control-label mono">
-              <span>RF Lattice</span>
-              <b id="wave-value">2.400 GHz</b>
-            </div>
-            <input id="wave-slider" type="range" min="40" max="240" step="5" value="100" aria-label="Signal wave frequency" />
+            <div class="control-label mono"><span>Wave</span><b id="wave-value">2.400 GHz</b></div>
+            <input id="wave-slider" type="range" min="40" max="240" step="5" value="100" aria-label="RF wave frequency" />
           </div>
 
           <div class="control-group">
-            <div class="control-label mono">
-              <span>Warp Drift</span>
-              <b id="warp-value">1.0x</b>
-            </div>
-            <input id="warp-slider" type="range" min="30" max="320" step="10" value="100" aria-label="Deep space warp speed" />
+            <div class="control-label mono"><span>Warp</span><b id="warp-value">1.0x</b></div>
+            <input id="warp-slider" type="range" min="30" max="320" step="10" value="100" aria-label="Starfield warp speed" />
           </div>
 
           <div class="control-group">
@@ -292,47 +189,55 @@
             </div>
           </div>
 
-          <div class="control-actions">
-            <button id="pulse-btn" class="btn-primary small" type="button">Pulse Shockwave</button>
+          <div class="studio-actions">
+            <button id="pulse-btn" class="btn-primary small" type="button">Pulse</button>
             <button id="reset-btn" class="btn-glass small" type="button">Reset</button>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 06 VERIFIED CREDENTIALS -->
+    <!-- 05 SELECTED WORK -->
+    <section id="work" class="section" data-section="work">
+      <div class="section-inner">
+        <div class="section-head-split reveal">
+          <div>
+            <p class="eyebrow mono">04 · SELECTED WORK</p>
+            <h2 class="section-title">Systems, kernels &amp; RF.</h2>
+          </div>
+          <a id="repos-all-link" class="text-link mono" href="https://github.com/DX4GREY?tab=repositories" target="_blank" rel="noreferrer">
+            All repos on GitHub ↗
+          </a>
+        </div>
+
+        <div id="projects-grid" class="projects-grid"></div>
+      </div>
+    </section>
+
+    <!-- 06 CREDENTIALS -->
     <section id="certs" class="section" data-section="certs">
       <div class="section-inner">
-        <div class="chapter-header reveal">
-          <span class="chapter-num text-stroke" aria-hidden="true">05</span>
-          <div class="chapter-copy">
-            <p class="eyebrow mono">VERIFIED CREDENTIALS</p>
-            <h2 class="section-title">Proof of<br /><span class="text-stroke-inline">practice.</span></h2>
-          </div>
+        <div class="section-head reveal">
+          <p class="eyebrow mono">05 · CREDENTIALS</p>
+          <h2 class="section-title">Proof of practice.</h2>
         </div>
 
         <div id="certs-list" class="certs-list"></div>
       </div>
     </section>
 
-    <!-- 07 SIGNAL & LITERARY FOOTER -->
+    <!-- 06 SIGNAL & LITERARY FOOTER -->
     <footer id="signal" class="section footer-section" data-section="signal">
       <div class="section-inner footer-inner">
-        <p class="eyebrow mono reveal">06 · SIGNAL &amp; TRANSMISSION</p>
-        <h2 class="footer-heading reveal">
-          Built in the quiet space<br />
-          <span class="text-stroke-inline">between craft and curiosity.</span>
-        </h2>
-
         <div id="contact-links" class="contact-row reveal"></div>
 
-        <blockquote id="literary-quote" class="literary-quote reveal">
-          Between light and shadow lies the grey, where wonder and ruin meet, and restraint chooses what remains undone.
+        <blockquote id="literary-quote" class="literary-quote reveal" tabindex="0" aria-live="polite" title="Klik atau ketuk untuk ganti kutipan">
+          Di antara cahaya munafik dan gelap yang jujur, aku memilih berdiri di ruang kelabu, mengingat setiap pengkhianatan tanpa perlu mengotori tanganku sendiri.
         </blockquote>
 
         <div class="footer-meta mono reveal">
-          <span>© 2026 DX4GREY · Muhammad Dani Setiawan · UNTIRTA</span>
-          <a href="#hero">Back to orbit ↑</a>
+          <span>© 2026 DX4GREY · Muhammad Dani Setiawan</span>
+          <a href="#hero">Back to top ↑</a>
         </div>
       </div>
     </footer>
@@ -341,7 +246,7 @@
   <!-- Certificate Lightbox Modal -->
   <div id="cert-modal" class="modal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="cert-modal-title">
     <div class="modal-backdrop" id="cert-backdrop"></div>
-    <div class="modal-dialog cert-dialog">
+    <div class="modal-dialog">
       <div class="modal-head">
         <div>
           <p class="card-kicker mono" id="cert-modal-issuer">ISSUER</p>
@@ -368,35 +273,16 @@
     </div>
   </div>
 
-  <!-- Optional Quick Terminal Modal -->
-  <div id="cli-modal" class="modal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="cli-modal-title">
-    <div class="modal-backdrop" id="cli-backdrop"></div>
-    <div class="modal-dialog cli-dialog">
-      <div class="modal-head">
-        <div>
-          <p class="card-kicker mono">DX4GREY@GREY-SPACE</p>
-          <h3 id="cli-modal-title">Orbital Terminal</h3>
-        </div>
-        <button id="cli-close" class="icon-close" type="button" aria-label="Close terminal">×</button>
-      </div>
-      <div id="cli-output" class="cli-output mono"></div>
-      <form id="cli-form" class="cli-form" autocomplete="off">
-        <span class="cli-prompt mono">$</span>
-        <input id="cli-input" class="cli-input mono" type="text" placeholder="help, whoami, journey, stack, warp 2.5, pulse..." spellcheck="false" />
-      </form>
-    </div>
-  </div>
-
   <!-- Full-Viewport Real-Time 3D Cinema Overlay -->
   <div id="cinema-overlay" class="cinema-overlay" role="dialog" aria-modal="true" aria-label="DX4GREY 3D Origin Film" hidden>
     <div class="letterbox top">
       <div class="cinema-top-info mono">
         <span class="pulse-dot" aria-hidden="true"></span>
-        <span id="cinema-act-meta">ACT 01 / 06 · GRADE 6 SD · THE SPARK</span>
+        <span id="cinema-act-meta">ACT 01 / 06 · GRADE 6 SD</span>
       </div>
       <div class="cinema-top-actions">
         <button id="cinema-replay-btn" class="hud-chip mono" type="button">Replay</button>
-        <button id="cinema-exit-btn" class="hud-chip danger mono" type="button">Exit (Esc)</button>
+        <button id="cinema-exit-btn" class="hud-chip danger mono" type="button">Exit</button>
       </div>
     </div>
 
