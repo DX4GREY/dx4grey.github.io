@@ -1,7 +1,12 @@
 import { createSpatialWorld } from './world.js';
+import { createStoryAudioEngine } from './audio3d.js';
 
 const GITHUB_USER = 'DX4GREY';
-const FILM_ACT_MS = 7500;
+const BEAT_PAUSE_MS = 420;
+const OUTRO_BREATH_MS = 800;
+const ACT_WATCHDOG_MS = 35000;
+
+const storyAudio = createStoryAudioEngine();
 
 const state = {
   content: null,
@@ -24,6 +29,11 @@ const state = {
   filmLastTick: 0,
   filmRafId: 0,
   filmLastBeat: -1,
+  filmBeatPhase: 'beat0', // 'beat0' | 'pause' | 'beat1' | 'outro' | 'done'
+  filmActDurationMs: 14000,
+  filmBeatTimer: 0,
+  sfxEnabled: true,
+  voiceEnabled: storyAudio.getSpeechSupported(),
   lockedPart: null,
   explodePct: 0,
   waveFreq: 100,
@@ -122,7 +132,10 @@ const certModalDesc = document.getElementById('cert-modal-desc');
 const certModalPdf = document.getElementById('cert-modal-pdf');
 
 const cinemaOverlay = document.getElementById('cinema-overlay');
+const cinemaAudioViz = document.getElementById('cinema-audio-viz');
 const cinemaActMeta = document.getElementById('cinema-act-meta');
+const cinemaVoiceBtn = document.getElementById('cinema-voice-btn');
+const cinemaSfxBtn = document.getElementById('cinema-sfx-btn');
 const cinemaReplayBtn = document.getElementById('cinema-replay-btn');
 const cinemaExitBtn = document.getElementById('cinema-exit-btn');
 const cinemaTitleOverlay = document.getElementById('cinema-title-overlay');
@@ -652,7 +665,10 @@ function renderCinemaTimeline() {
   `).join('');
 
   cinemaTimeline.querySelectorAll('[data-film-act]').forEach((btn) => {
-    btn.addEventListener('click', () => setCinemaAct(Number(btn.dataset.filmAct), true));
+    btn.addEventListener('click', () => {
+      storyAudio.playTransition();
+      setCinemaAct(Number(btn.dataset.filmAct), true);
+    });
   });
 }
 
@@ -669,19 +685,133 @@ function updateFilmTimelineBars(actIndex, actProgress) {
   });
 }
 
-function updateFilmSubtitle(progress) {
+function syncAudioViz() {
+  if (!cinemaAudioViz) return;
+  const playing = state.filmOpen && state.filmPlaying && (state.sfxEnabled || state.voiceEnabled);
+  const speaking = state.filmOpen && state.filmPlaying && storyAudio.isSpeaking();
+  cinemaAudioViz.classList.toggle('is-playing', playing);
+  cinemaAudioViz.classList.toggle('is-speaking', speaking);
+
+  // Drive live vocal equalizer heights from Web Audio analyser when playing neural MP3s
+  const level = storyAudio.getVoiceLevel();
+  const bars = cinemaAudioViz.querySelectorAll('i');
+  if (speaking && level > 0.03) {
+    bars.forEach((bar, i) => {
+      const shape = [0.65, 1.0, 0.85, 1.15, 0.72][i] || 0.8;
+      const h = Math.round(3 + Math.min(1, level * shape * 1.45) * 11);
+      bar.style.height = `${h}px`;
+      bar.style.animation = 'none';
+    });
+  } else {
+    bars.forEach((bar) => {
+      bar.style.height = '';
+      bar.style.animation = '';
+    });
+  }
+}
+
+function syncAudioButtons() {
+  const supported = storyAudio.getSpeechSupported();
+  if (cinemaVoiceBtn) {
+    cinemaVoiceBtn.disabled = !supported;
+    const on = supported && state.voiceEnabled;
+    cinemaVoiceBtn.classList.toggle('is-active', on);
+    cinemaVoiceBtn.classList.toggle('is-muted', !on);
+    cinemaVoiceBtn.setAttribute('aria-pressed', String(on));
+    cinemaVoiceBtn.textContent = !supported ? 'No Voice' : (on ? 'Voice On' : 'Voice Off');
+  }
+  if (cinemaSfxBtn) {
+    cinemaSfxBtn.classList.toggle('is-active', state.sfxEnabled);
+    cinemaSfxBtn.classList.toggle('is-muted', !state.sfxEnabled);
+    cinemaSfxBtn.setAttribute('aria-pressed', String(state.sfxEnabled));
+    cinemaSfxBtn.textContent = state.sfxEnabled ? 'SFX On' : 'SFX Off';
+  }
+  syncAudioViz();
+}
+
+function clearPendingBeatTimer() {
+  if (state.filmBeatTimer) {
+    clearTimeout(state.filmBeatTimer);
+    state.filmBeatTimer = 0;
+  }
+}
+
+function computeActDurationMs(sc) {
+  if (!sc) return 14000;
+  const beats = sc.beats && sc.beats.length ? sc.beats : [sc.quote, sc.narrative];
+  const wordCount = beats.join(' ').trim().split(/\s+/).filter(Boolean).length;
+  if (state.voiceEnabled && storyAudio.getSpeechSupported()) {
+    if (Array.isArray(sc.beatDurationsMs) && sc.beatDurationsMs.length >= 2) {
+      return Math.max(8000, sc.beatDurationsMs[0] + BEAT_PAUSE_MS + sc.beatDurationsMs[1] + OUTRO_BREATH_MS);
+    }
+    return Math.max(10000, Math.round(wordCount * 460 + 2400));
+  }
+  return Math.max(8500, Math.round(wordCount * 260 + 2500));
+}
+
+function scheduleBeatPause() {
+  clearPendingBeatTimer();
+  state.filmBeatPhase = 'pause';
+  state.filmBeatTimer = window.setTimeout(() => {
+    if (state.filmOpen && state.filmPlaying && state.filmBeatPhase === 'pause') {
+      triggerFilmBeat(1, { withAudio: true });
+    }
+  }, BEAT_PAUSE_MS);
+}
+
+function scheduleActOutro() {
+  clearPendingBeatTimer();
+  state.filmBeatPhase = 'outro';
+  state.filmBeatTimer = window.setTimeout(() => {
+    if (state.filmOpen && state.filmPlaying && state.filmBeatPhase === 'outro') {
+      state.filmBeatPhase = 'done';
+    }
+  }, OUTRO_BREATH_MS);
+}
+
+function triggerFilmBeat(beatIdx, { withAudio = true } = {}) {
   const sc = state.storyScenes[state.filmAct];
   if (!sc) return;
   const beats = sc.beats && sc.beats.length ? sc.beats : [sc.quote, sc.narrative];
-  const beatIdx = progress < 0.5 ? 0 : 1;
-  if (beatIdx !== state.filmLastBeat) {
-    state.filmLastBeat = beatIdx;
-    cinemaSubtitle.style.opacity = '0';
-    window.setTimeout(() => {
-      cinemaSubtitle.textContent = beats[beatIdx] || beats[0];
-      cinemaSubtitle.style.opacity = '1';
-    }, 120);
+  const idx = beatIdx === 1 ? 1 : 0;
+  const text = beats[idx] || beats[0];
+  const audioUrl = Array.isArray(sc.audio) ? (sc.audio[idx] || null) : null;
+
+  clearPendingBeatTimer();
+  state.filmLastBeat = idx;
+  state.filmBeatPhase = idx === 0 ? 'beat0' : 'beat1';
+
+  cinemaSubtitle.style.opacity = '0';
+  window.setTimeout(() => {
+    cinemaSubtitle.textContent = text;
+    cinemaSubtitle.style.opacity = '1';
+  }, 110);
+
+  if (withAudio && state.filmPlaying) {
+    storyAudio.playActCue(state.filmAct, idx);
+    if (state.voiceEnabled && storyAudio.getSpeechSupported()) {
+      storyAudio.speakBeat(text, {
+        audioUrl,
+        onStart: () => syncAudioViz(),
+        onDuration: (ms) => {
+          if (Array.isArray(sc.beatDurationsMs)) {
+            sc.beatDurationsMs[idx] = Math.round(ms);
+            state.filmActDurationMs = computeActDurationMs(sc);
+          }
+        },
+        onEnd: () => {
+          syncAudioViz();
+          if (!state.filmOpen || !state.filmPlaying) return;
+          if (idx === 0 && state.filmLastBeat === 0) {
+            scheduleBeatPause();
+          } else if (idx === 1 && state.filmLastBeat === 1) {
+            scheduleActOutro();
+          }
+        }
+      });
+    }
   }
+  syncAudioViz();
 }
 
 function setCinemaAct(index, resetElapsed = true) {
@@ -689,10 +819,22 @@ function setCinemaAct(index, resetElapsed = true) {
   if (!scenes.length) return;
   const clamped = ((index % scenes.length) + scenes.length) % scenes.length;
   state.filmAct = clamped;
-  if (resetElapsed) state.filmActElapsed = 0;
-  state.filmLastBeat = -1;
-
   const sc = scenes[clamped];
+  state.filmActDurationMs = computeActDurationMs(sc);
+  if (resetElapsed) {
+    state.filmActElapsed = 0;
+  }
+  state.filmLastBeat = -1;
+  state.filmBeatPhase = 'beat0';
+  clearPendingBeatTimer();
+
+  // Preload current and next act narration MP3s
+  const preloadUrls = [];
+  if (Array.isArray(sc.audio)) preloadUrls.push(...sc.audio);
+  const nextSc = scenes[clamped + 1];
+  if (nextSc && Array.isArray(nextSc.audio)) preloadUrls.push(...nextSc.audio);
+  storyAudio.preloadActAudio(preloadUrls);
+
   cinemaActMeta.textContent = `ACT ${sc.num} / 0${scenes.length} · ${sc.era}`;
   cinemaEraKicker.textContent = `${sc.era} · ${sc.badge}`;
   cinemaHeadline.textContent = sc.headline;
@@ -703,7 +845,7 @@ function setCinemaAct(index, resetElapsed = true) {
   cinemaTitleOverlay.classList.add('is-animating');
 
   if (sc.preset?.pulse && world) world.pulseRipple();
-  updateFilmSubtitle(0);
+  triggerFilmBeat(0, { withAudio: state.filmPlaying });
   updateFilmTimelineBars(clamped, 0);
   if (world) world.setFilmPlayback(clamped, 0);
 }
@@ -713,22 +855,40 @@ function filmTick(now) {
   const dt = Math.min(80, Math.max(0, now - state.filmLastTick));
   state.filmLastTick = now;
 
+  const voiceActive = state.voiceEnabled && storyAudio.getSpeechSupported();
   if (state.filmPlaying) {
     state.filmActElapsed += dt;
-    if (state.filmActElapsed >= FILM_ACT_MS) {
+
+    if (!voiceActive) {
+      if (state.filmLastBeat === 0 && state.filmActElapsed >= state.filmActDurationMs * 0.48) {
+        triggerFilmBeat(1, { withAudio: true });
+      }
+      if (state.filmActElapsed >= state.filmActDurationMs) {
+        state.filmBeatPhase = 'done';
+      }
+    } else if (state.filmActElapsed >= ACT_WATCHDOG_MS) {
+      // Hard safety watchdog so an act can never hang forever
+      state.filmBeatPhase = 'done';
+    }
+
+    if (state.filmBeatPhase === 'done') {
       if (state.filmAct + 1 < state.storyScenes.length) {
         setCinemaAct(state.filmAct + 1, true);
       } else {
-        state.filmActElapsed = FILM_ACT_MS;
+        state.filmActElapsed = state.filmActDurationMs;
         state.filmPlaying = false;
         cinemaPlayBtn.textContent = 'Replay';
+        storyAudio.pauseFilmAudio();
       }
     }
   }
 
-  const progress = Math.min(1, state.filmActElapsed / FILM_ACT_MS);
-  updateFilmSubtitle(progress);
+  const rawProgress = state.filmActElapsed / Math.max(1000, state.filmActDurationMs);
+  const progress = state.filmBeatPhase === 'done'
+    ? 1
+    : Math.min(voiceActive ? 0.98 : 1, rawProgress);
   updateFilmTimelineBars(state.filmAct, progress);
+  syncAudioViz();
   if (world) world.setFilmPlayback(state.filmAct, progress);
 
   state.filmRafId = requestAnimationFrame(filmTick);
@@ -739,12 +899,18 @@ function openCinemaFilm(startAct = 0, autoplay = true) {
   closeCertModal();
   setMobileNav(false);
 
+  storyAudio.unlock();
+  storyAudio.setSfxEnabled(state.sfxEnabled);
+  storyAudio.setVoiceEnabled(state.voiceEnabled);
+  if (autoplay) storyAudio.startFilmAudio();
+
   state.filmOpen = true;
   state.filmPlaying = autoplay;
   state.filmLastTick = performance.now();
   document.body.classList.add('is-cinema');
   cinemaOverlay.hidden = false;
   cinemaPlayBtn.textContent = autoplay ? 'Pause' : 'Play';
+  syncAudioButtons();
   syncBodyLock();
 
   if (world) world.setFilmMode(true);
@@ -755,6 +921,8 @@ function openCinemaFilm(startAct = 0, autoplay = true) {
 }
 
 function closeCinemaFilm() {
+  clearPendingBeatTimer();
+  storyAudio.stopFilmAudio();
   state.filmOpen = false;
   state.filmPlaying = false;
   if (state.filmRafId) {
@@ -763,20 +931,40 @@ function closeCinemaFilm() {
   }
   document.body.classList.remove('is-cinema');
   cinemaOverlay.hidden = true;
+  syncAudioViz();
   syncBodyLock();
   if (world) world.setFilmMode(false);
 }
 
 function toggleCinemaPlay() {
   if (!state.filmOpen) return;
-  if (!state.filmPlaying && state.filmAct === state.storyScenes.length - 1 && state.filmActElapsed >= FILM_ACT_MS) {
-    setCinemaAct(0, true);
+  const atEnd = !state.filmPlaying && state.filmAct === state.storyScenes.length - 1 && state.filmBeatPhase === 'done';
+  if (atEnd) {
     state.filmPlaying = true;
+    storyAudio.resumeFilmAudio();
+    storyAudio.playTransition();
+    setCinemaAct(0, true);
   } else {
     state.filmPlaying = !state.filmPlaying;
+    if (state.filmPlaying) {
+      const resumed = storyAudio.resumeFilmAudio();
+      if (!resumed) {
+        if (state.filmBeatPhase === 'pause') {
+          scheduleBeatPause();
+        } else if (state.filmBeatPhase === 'outro') {
+          scheduleActOutro();
+        } else {
+          triggerFilmBeat(state.filmLastBeat === 1 ? 1 : 0, { withAudio: true });
+        }
+      }
+    } else {
+      clearPendingBeatTimer();
+      storyAudio.pauseFilmAudio();
+    }
   }
   state.filmLastTick = performance.now();
   cinemaPlayBtn.textContent = state.filmPlaying ? 'Pause' : 'Play';
+  syncAudioViz();
 }
 
 function renderProjectFilters() {
@@ -1102,15 +1290,45 @@ function bindEvents() {
   }
 
   cinemaExitBtn.addEventListener('click', closeCinemaFilm);
+  if (cinemaVoiceBtn) {
+    cinemaVoiceBtn.addEventListener('click', () => {
+      if (!storyAudio.getSpeechSupported()) return;
+      state.voiceEnabled = !state.voiceEnabled;
+      storyAudio.setVoiceEnabled(state.voiceEnabled);
+      syncAudioButtons();
+      if (state.voiceEnabled && state.filmOpen && state.filmPlaying) {
+        triggerFilmBeat(state.filmLastBeat === 1 ? 1 : 0, { withAudio: true });
+      }
+    });
+  }
+  if (cinemaSfxBtn) {
+    cinemaSfxBtn.addEventListener('click', () => {
+      state.sfxEnabled = !state.sfxEnabled;
+      storyAudio.setSfxEnabled(state.sfxEnabled);
+      syncAudioButtons();
+      if (state.sfxEnabled && state.filmOpen) {
+        storyAudio.unlock();
+        storyAudio.playTransition();
+      }
+    });
+  }
   cinemaReplayBtn.addEventListener('click', () => {
     state.filmPlaying = true;
     state.filmLastTick = performance.now();
     cinemaPlayBtn.textContent = 'Pause';
+    storyAudio.resumeFilmAudio();
+    storyAudio.playTransition();
     setCinemaAct(0, true);
   });
   cinemaPlayBtn.addEventListener('click', toggleCinemaPlay);
-  cinemaPrevBtn.addEventListener('click', () => setCinemaAct(state.filmAct - 1, true));
-  cinemaNextBtn.addEventListener('click', () => setCinemaAct(state.filmAct + 1, true));
+  cinemaPrevBtn.addEventListener('click', () => {
+    storyAudio.playTransition();
+    setCinemaAct(state.filmAct - 1, true);
+  });
+  cinemaNextBtn.addEventListener('click', () => {
+    storyAudio.playTransition();
+    setCinemaAct(state.filmAct + 1, true);
+  });
 
   if (studioModelSwitcher) {
     studioModelSwitcher.querySelectorAll('[data-model]').forEach((btn) => {
@@ -1212,9 +1430,18 @@ function bindEvents() {
         e.preventDefault();
         toggleCinemaPlay();
       } else if (e.key === 'ArrowRight') {
+        storyAudio.playTransition();
         setCinemaAct(state.filmAct + 1, true);
       } else if (e.key === 'ArrowLeft') {
+        storyAudio.playTransition();
         setCinemaAct(state.filmAct - 1, true);
+      } else if (e.key.toLowerCase() === 'm') {
+        const anyOn = state.sfxEnabled || (state.voiceEnabled && storyAudio.getSpeechSupported());
+        state.sfxEnabled = !anyOn;
+        if (storyAudio.getSpeechSupported()) state.voiceEnabled = !anyOn;
+        storyAudio.setSfxEnabled(state.sfxEnabled);
+        storyAudio.setVoiceEnabled(state.voiceEnabled);
+        syncAudioButtons();
       }
       return;
     }
@@ -1320,6 +1547,8 @@ async function init() {
   }
 
   setupScroll();
+  syncAudioButtons();
+  window.addEventListener('beforeunload', () => storyAudio.dispose());
   enrichFromGitHub();
 }
 

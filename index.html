@@ -165,7 +165,7 @@
               <p class="eyebrow mono">02 · 3D ANIMATED SHORT FILM</p>
               <h2 class="section-title">From a threat to the Grey Space.</h2>
               <p class="story-lead">
-                Watch a real-time 6-act Three.js animation tracing the real story from 6th grade curiosity, Termux, Shell Bash during COVID, Sketchware to AIDE, and Linux awakening in high school to GitHub and hardware today.
+                Watch a real-time 6-act Three.js animation with procedural sound effects and voice narration tracing the real story from 6th grade curiosity, Termux, Shell Bash during COVID, Sketchware to AIDE, and Linux awakening in high school to GitHub and hardware today.
               </p>
             </div>
             <button id="story-watch-btn" class="btn-primary story-play-cta" type="button">
@@ -407,9 +407,12 @@
     <div class="letterbox top">
       <div class="cinema-top-info mono">
         <span class="pulse-dot" aria-hidden="true"></span>
+        <span id="cinema-audio-viz" class="cinema-audio-viz" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
         <span id="cinema-act-meta">ACT 01 / 06 · 6TH GRADE</span>
       </div>
       <div class="cinema-top-actions">
+        <button id="cinema-voice-btn" class="hud-chip mono is-active" type="button" aria-pressed="true" title="Toggle voice narration">Voice On</button>
+        <button id="cinema-sfx-btn" class="hud-chip mono is-active" type="button" aria-pressed="true" title="Toggle sound effects &amp; ambient score">SFX On</button>
         <button id="cinema-replay-btn" class="hud-chip mono" type="button">Replay</button>
         <button id="cinema-exit-btn" class="hud-chip danger mono" type="button">Exit</button>
       </div>

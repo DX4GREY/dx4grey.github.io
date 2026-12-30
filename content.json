@@ -29,25 +29,45 @@
         "code": "01",
         "title": "Backend & CLI Architecture",
         "detail": "Designing lean services, automation utilities, and terminal-native software in C++20, Python, Kotlin, and JavaScript with safe, predictable defaults.",
-        "tags": ["C++20", "Python", "Kotlin", "FastAPI"]
+        "tags": [
+          "C++20",
+          "Python",
+          "Kotlin",
+          "FastAPI"
+        ]
       },
       {
         "code": "02",
         "title": "Linux & Android Kernels",
         "detail": "Building custom Android NetHunter kernels with qcacld-3.0 frame injection, KernelSU integration, native PTY chroot managers, and sysfs tuning.",
-        "tags": ["Linux 4.19", "qcacld-3.0", "KernelSU", "Chroot / PTY"]
+        "tags": [
+          "Linux 4.19",
+          "qcacld-3.0",
+          "KernelSU",
+          "Chroot / PTY"
+        ]
       },
       {
         "code": "03",
         "title": "Embedded Systems & RF",
         "detail": "Crafting ESP32-S3, ESP8266, and nRF24L01+ hardware tools, 2.4 GHz spectrum waterfall visualizers, RC Sumobot control logic, and mini drone builds.",
-        "tags": ["ESP32-S3", "nRF24L01+", "Sumobot RC", "Mini Drone"]
+        "tags": [
+          "ESP32-S3",
+          "nRF24L01+",
+          "Sumobot RC",
+          "Mini Drone"
+        ]
       },
       {
         "code": "04",
         "title": "Security Research",
         "detail": "Studying wireless protocol behavior, packet diagnostics, memory inspection tooling, and responsible defensive engineering.",
-        "tags": ["Wi-Fi Audit", "Packet Flow", "Memory CLI", "RF Lab"]
+        "tags": [
+          "Wi-Fi Audit",
+          "Packet Flow",
+          "Memory CLI",
+          "RF Lab"
+        ]
       }
     ],
     "workbench": [
@@ -137,19 +157,48 @@
   "stackMatrix": [
     {
       "group": "Languages",
-      "items": ["C", "C++20", "Kotlin", "Python", "Java", "JavaScript", "Bash"]
+      "items": [
+        "C",
+        "C++20",
+        "Kotlin",
+        "Python",
+        "Java",
+        "JavaScript",
+        "Bash"
+      ]
     },
     {
       "group": "Systems & Kernel",
-      "items": ["Linux Kernel", "Android NDK / JNI", "PTY & Chroot", "sysfs Tuning", "KernelSU", "NetHunter"]
+      "items": [
+        "Linux Kernel",
+        "Android NDK / JNI",
+        "PTY & Chroot",
+        "sysfs Tuning",
+        "KernelSU",
+        "NetHunter"
+      ]
     },
     {
       "group": "Hardware & RF",
-      "items": ["ESP32-S3", "ESP8266", "nRF24L01+", "2.4 GHz Spectrum", "Sumobot RC", "Mini RC Drone"]
+      "items": [
+        "ESP32-S3",
+        "ESP8266",
+        "nRF24L01+",
+        "2.4 GHz Spectrum",
+        "Sumobot RC",
+        "Mini RC Drone"
+      ]
     },
     {
       "group": "Tooling & Web",
-      "items": ["Git", "Docker", "Flask", "FastAPI", "Termux", "WebGL / Three.js"]
+      "items": [
+        "Git",
+        "Docker",
+        "Flask",
+        "FastAPI",
+        "Termux",
+        "WebGL / Three.js"
+      ]
     }
   ],
   "studioModels": [
@@ -160,10 +209,22 @@
       "subtitle": "BRAND ARCHITECTURE · INTERACTIVE LAYERED SCULPTURE",
       "summary": "A clean, multi-layer titanium and obsidian emblem uniting the Outer Ring, Central X, integrated D & 4, and directional chevrons framed by twin orbital rings.",
       "specs": [
-        { "label": "LAYERS", "value": "6 Explodable Sub-Assemblies" },
-        { "label": "FINISH", "value": "Brushed Titanium / Obsidian / Wire" },
-        { "label": "FRAMING", "value": "Twin Thin Orbital Rings" },
-        { "label": "ORBIT", "value": "90 Fine Metallic Dust Motes" }
+        {
+          "label": "LAYERS",
+          "value": "6 Explodable Sub-Assemblies"
+        },
+        {
+          "label": "FINISH",
+          "value": "Brushed Titanium / Obsidian / Wire"
+        },
+        {
+          "label": "FRAMING",
+          "value": "Twin Thin Orbital Rings"
+        },
+        {
+          "label": "ORBIT",
+          "value": "90 Fine Metallic Dust Motes"
+        }
       ],
       "relatedHref": "#about",
       "relatedLabel": "Read Symbol Philosophy"
@@ -175,10 +236,22 @@
       "subtitle": "2.4 GHZ SPECTRUM ANALYZER · DUAL NRF24L01+ PA+LNA",
       "summary": "Procedural hardware representation of the ESP32-S3 dual-radio 2.4 GHz analyzer featuring carrier PCB traces, gold pin headers, dual SMA dipole antennas with live Fresnel radiation lobes, and an animated OLED waterfall display.",
       "specs": [
-        { "label": "MCU", "value": "ESP32-S3 WROOM-1U" },
-        { "label": "RADIOS", "value": "Dual nRF24L01+ w/ SMA Dipoles" },
-        { "label": "DISPLAY", "value": "Live 0.96\" OLED Waterfall" },
-        { "label": "BAND", "value": "2.400 – 2.525 GHz Sweep" }
+        {
+          "label": "MCU",
+          "value": "ESP32-S3 WROOM-1U"
+        },
+        {
+          "label": "RADIOS",
+          "value": "Dual nRF24L01+ w/ SMA Dipoles"
+        },
+        {
+          "label": "DISPLAY",
+          "value": "Live 0.96\" OLED Waterfall"
+        },
+        {
+          "label": "BAND",
+          "value": "2.400 – 2.525 GHz Sweep"
+        }
       ],
       "relatedHref": "https://github.com/DX4GREY/esp32_rfsuite",
       "relatedLabel": "View esp32_rfsuite on GitHub ↗"
@@ -190,10 +263,22 @@
       "subtitle": "TECHNOSKILL 2.0 · UI PIPTEK IME FTUI 2026",
       "summary": "Carbon-weave X-frame quadcopter assembly with dual-board FC/ESC stack, brass hex standoffs, top-mounted LiPo pack with XT30 plug, copper-wound brushless motors, directional navigation LEDs, and spinning propellers.",
       "specs": [
-        { "label": "CHASSIS", "value": "Twill Carbon X-Frame" },
-        { "label": "STACK", "value": "FC + 4-in-1 Brushless ESC" },
-        { "label": "POWER", "value": "LiPo Pack · XT30 Connector" },
-        { "label": "OPTICS", "value": "Micro FPV Front Mount" }
+        {
+          "label": "CHASSIS",
+          "value": "Twill Carbon X-Frame"
+        },
+        {
+          "label": "STACK",
+          "value": "FC + 4-in-1 Brushless ESC"
+        },
+        {
+          "label": "POWER",
+          "value": "LiPo Pack · XT30 Connector"
+        },
+        {
+          "label": "OPTICS",
+          "value": "Micro FPV Front Mount"
+        }
       ],
       "relatedHref": "#certs",
       "relatedLabel": "View Technoskill 2.0 Credential"
@@ -205,10 +290,22 @@
       "subtitle": "TECHNOCORNER UGM 2026 · KMTETI ROBOTICS",
       "summary": "Explodable low-clearance armored robot showcasing the beveled titanium wedge plow, wide high-grip drive wheels, internal dual H-bridge motor driver PCB revealed when exploded, and triple forward ToF/IR scan cones.",
       "specs": [
-        { "label": "ARMOR", "value": "Carbon Shell + Titanium Plow" },
-        { "label": "DRIVE", "value": "4× High-Grip Drive Wheels" },
-        { "label": "ELECTRONICS", "value": "MCU + Dual H-Bridge PCB" },
-        { "label": "SENSORS", "value": "Triple ToF / IR Optical Array" }
+        {
+          "label": "ARMOR",
+          "value": "Carbon Shell + Titanium Plow"
+        },
+        {
+          "label": "DRIVE",
+          "value": "4× High-Grip Drive Wheels"
+        },
+        {
+          "label": "ELECTRONICS",
+          "value": "MCU + Dual H-Bridge PCB"
+        },
+        {
+          "label": "SENSORS",
+          "value": "Triple ToF / IR Optical Array"
+        }
       ],
       "relatedHref": "https://github.com/DX4GREY/SUMOBOT",
       "relatedLabel": "View SUMOBOT on GitHub ↗"
@@ -224,12 +321,31 @@
       "headlineStroke": "Sparked Curiosity.",
       "quote": "Keep playing on that phone and I will send a virus to it.",
       "beats": [
-        "6th grade. Playing nonstop on my father's phone brought a warning: 'I will send a virus to it.'",
-        "Instead of stepping back, curiosity lit up. How does sending a virus actually work?"
+        "Back in sixth grade, playing nonstop on my father's phone brought a stern warning: keep playing, and I will send a virus to it.",
+        "Instead of stepping back, a spark of curiosity lit up inside me. How does sending a virus actually work?"
       ],
       "narrative": "Back in 6th grade, playing nonstop on my father's phone triggered a warning about sending a virus. Instead of stepping back, one question took over my head: how does something like that actually work?",
-      "tags": ["6th Grade", "Father's Phone", "First Question", "Curiosity"],
-      "preset": { "material": "obsidian", "explode": 0, "warp": 65, "wave": 70, "pulse": false }
+      "tags": [
+        "6th Grade",
+        "Father's Phone",
+        "First Question",
+        "Curiosity"
+      ],
+      "preset": {
+        "material": "obsidian",
+        "explode": 0,
+        "warp": 65,
+        "wave": 70,
+        "pulse": false
+      },
+      "audio": [
+        "assets/audio/narration/act-01-0.mp3",
+        "assets/audio/narration/act-01-1.mp3"
+      ],
+      "beatDurationsMs": [
+        7584,
+        6672
+      ]
     },
     {
       "num": "02",
@@ -240,12 +356,32 @@
       "headlineStroke": "The Terminal.",
       "quote": "One YouTube video, one GitHub Python script, and a black terminal screen.",
       "beats": [
-        "7th grade. One YouTube video led me to a Python script hosted on GitHub.",
-        "Following it opened Termux on Android, my very first door into a command line."
+        "In seventh grade, chasing that question led me to a YouTube video pointing to a Python script hosted on GitHub.",
+        "Following the steps opened Termux on Android—my very first door into a real black command line."
       ],
       "narrative": "In 7th grade, chasing that curiosity led me to a YouTube video pointing to a Python trojan script hosted on GitHub. Following the steps introduced me to Termux on Android, my very first encounter with a real command line.",
-      "tags": ["7th Grade", "YouTube", "GitHub", "Python", "Termux"],
-      "preset": { "material": "wireframe", "explode": 28, "warp": 105, "wave": 110, "pulse": true }
+      "tags": [
+        "7th Grade",
+        "YouTube",
+        "GitHub",
+        "Python",
+        "Termux"
+      ],
+      "preset": {
+        "material": "wireframe",
+        "explode": 28,
+        "warp": 105,
+        "wave": 110,
+        "pulse": true
+      },
+      "audio": [
+        "assets/audio/narration/act-02-0.mp3",
+        "assets/audio/narration/act-02-1.mp3"
+      ],
+      "beatDurationsMs": [
+        6504,
+        6096
+      ]
     },
     {
       "num": "03",
@@ -256,12 +392,31 @@
       "headlineStroke": "Script Addiction.",
       "quote": "Stuck indoors, tearing scripts apart line by line until Bash felt like second nature.",
       "beats": [
-        "COVID lockdown kept me home full-time, tearing scripts apart line by line.",
-        "Shell Bash became my first programming language, and writing scripts became an addiction."
+        "When COVID lockdown kept everyone indoors full-time, curiosity turned into daily discipline. I tore scripts apart line by line.",
+        "Shell Bash became my very first programming language, and writing scripts quickly became an addiction."
       ],
       "narrative": "When COVID kept everyone home full-time, curiosity turned into daily discipline. I dissected scripts to understand every line, learned Shell Bash as my first programming language, and wrote Bash scripts until I was completely hooked.",
-      "tags": ["Stay At Home", "Reverse Reading", "Shell Bash", "First Language"],
-      "preset": { "material": "wireframe", "explode": 58, "warp": 145, "wave": 145, "pulse": true }
+      "tags": [
+        "Stay At Home",
+        "Reverse Reading",
+        "Shell Bash",
+        "First Language"
+      ],
+      "preset": {
+        "material": "wireframe",
+        "explode": 58,
+        "warp": 145,
+        "wave": 145,
+        "pulse": true
+      },
+      "audio": [
+        "assets/audio/narration/act-03-0.mp3",
+        "assets/audio/narration/act-03-1.mp3"
+      ],
+      "beatDurationsMs": [
+        8304,
+        6048
+      ]
     },
     {
       "num": "04",
@@ -272,12 +427,31 @@
       "headlineStroke": "Visual Blocks.",
       "quote": "When drag-and-drop felt too narrow, real code became freedom.",
       "beats": [
-        "I tried Sketchware to build Android apps, until visual blocks felt too narrow.",
-        "So I broke out into AIDE and committed to writing real Android code by hand."
+        "Eager to build Android apps directly from my phone, I started with Sketchware—until visual blocks felt too narrow.",
+        "So I broke out into AIDE and committed to writing genuine Android code by hand."
       ],
       "narrative": "Eager to build Android apps directly from my phone, I started with Sketchware. Quickly feeling boxed in by visual blocks, I moved to AIDE and committed to writing genuine Android development code by hand.",
-      "tags": ["Sketchware", "AIDE", "Android Dev", "Code By Hand"],
-      "preset": { "material": "obsidian", "explode": 36, "warp": 160, "wave": 125, "pulse": false }
+      "tags": [
+        "Sketchware",
+        "AIDE",
+        "Android Dev",
+        "Code By Hand"
+      ],
+      "preset": {
+        "material": "obsidian",
+        "explode": 36,
+        "warp": 160,
+        "wave": 125,
+        "pulse": false
+      },
+      "audio": [
+        "assets/audio/narration/act-04-0.mp3",
+        "assets/audio/narration/act-04-1.mp3"
+      ],
+      "beatDurationsMs": [
+        7296,
+        5760
+      ]
     },
     {
       "num": "05",
@@ -288,12 +462,32 @@
       "headlineStroke": "Everything Changed.",
       "quote": "Stepping into Linux changed my trajectory forever.",
       "beats": [
-        "Early high school. Stepping into Linux rewired how I understood computers forever.",
-        "I launched DX4GREY on GitHub, explored hacking, and mastered multiple languages."
+        "Entering high school, stepping into the Linux world rewired everything I understood about computers.",
+        "I launched DX4GREY on GitHub, explored ethical hacking, and rapidly expanded across multiple programming languages."
       ],
       "narrative": "Entering high school, I jumped headfirst into the Linux world. Tweaking Linux internals rewired how I saw technology: I launched my DX4GREY GitHub profile, dove into ethical hacking, and rapidly expanded across multiple programming languages.",
-      "tags": ["High School", "Linux", "DX4GREY GitHub", "Ethical Hacking", "Multi-Language"],
-      "preset": { "material": "titanium", "explode": 86, "warp": 255, "wave": 185, "pulse": true }
+      "tags": [
+        "High School",
+        "Linux",
+        "DX4GREY GitHub",
+        "Ethical Hacking",
+        "Multi-Language"
+      ],
+      "preset": {
+        "material": "titanium",
+        "explode": 86,
+        "warp": 255,
+        "wave": 185,
+        "pulse": true
+      },
+      "audio": [
+        "assets/audio/narration/act-05-0.mp3",
+        "assets/audio/narration/act-05-1.mp3"
+      ],
+      "beatDurationsMs": [
+        5976,
+        7848
+      ]
     },
     {
       "num": "06",
@@ -304,12 +498,32 @@
       "headlineStroke": "& The Grey Space.",
       "quote": "Every experiment dedicated to open source, kernels, RF waves, and robotics.",
       "beats": [
-        "From early high school to UNTIRTA today, every chapter lives on GitHub.",
-        "chlinux, nizaw, NetHunter kernels, 2.4 GHz RF labs, Sumobot RC, and Mini RC Drones."
+        "From early high school to UNTIRTA today, every experiment lives in the open on GitHub.",
+        "chlinux, nizaw, custom NetHunter kernels, 2.4 GHz RF labs, Sumobot RC, and Mini RC Drones—welcome to the Grey Space."
       ],
       "narrative": "From early high school to Sultan Ageng Tirtayasa University (UNTIRTA) today, I dedicated my journey to GitHub and hands-on research: chlinux, nizaw, custom NetHunter kernels, 2.4 GHz RF analyzers, Sumobot RC, and Mini RC Drones.",
-      "tags": ["UNTIRTA", "Open Source", "Kernels", "RF Hardware", "Robotics"],
-      "preset": { "material": "titanium", "explode": 16, "warp": 110, "wave": 100, "pulse": true }
+      "tags": [
+        "UNTIRTA",
+        "Open Source",
+        "Kernels",
+        "RF Hardware",
+        "Robotics"
+      ],
+      "preset": {
+        "material": "titanium",
+        "explode": 16,
+        "warp": 110,
+        "wave": 100,
+        "pulse": true
+      },
+      "audio": [
+        "assets/audio/narration/act-06-0.mp3",
+        "assets/audio/narration/act-06-1.mp3"
+      ],
+      "beatDurationsMs": [
+        5184,
+        10848
+      ]
     }
   ],
   "timeline": [
