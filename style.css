@@ -1054,52 +1054,11 @@ main {
   font-weight: 500;
 }
 
-.studio-toolbar-right {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.cam-presets {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 5px;
-}
-
-.mini-pill {
-  padding: 7px 12px;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  background: rgba(12, 16, 24, 0.56);
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  letter-spacing: 0.06em;
-  color: var(--slate);
-  transition: border-color 0.2s var(--ease), background 0.2s var(--ease), color 0.2s var(--ease);
-}
-
-.mini-pill:hover {
-  border-color: var(--border-strong);
-  color: var(--text);
-}
-
-.mini-pill.is-active {
-  border-color: rgba(217, 197, 160, 0.55);
-  background: rgba(217, 197, 160, 0.14);
-  color: var(--accent);
-}
-
-.hero-stage.is-hovering-part,
-.studio-stage.is-hovering-part {
-  cursor: pointer;
-}
-
 .studio-cockpit {
   display: grid;
-  grid-template-columns: minmax(0, 1.55fr) minmax(320px, 0.85fr);
+  grid-template-columns: minmax(0, 1.55fr) minmax(300px, 0.85fr);
   gap: 18px;
-  align-items: stretch;
+  align-items: start;
 }
 
 .studio-sidebar {
@@ -1122,45 +1081,6 @@ main {
 
 .studio-stage:active {
   cursor: grabbing;
-}
-
-.stage-quick-bar {
-  position: absolute;
-  top: 14px;
-  right: 14px;
-  z-index: 4;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  pointer-events: auto;
-}
-
-.quick-btn {
-  min-width: 32px;
-  height: 32px;
-  padding: 0 10px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(7, 10, 16, 0.72);
-  backdrop-filter: blur(10px);
-  color: var(--slate);
-  font-size: 11px;
-  letter-spacing: 0.04em;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition: border-color 0.2s var(--ease), background 0.2s var(--ease), color 0.2s var(--ease);
-}
-
-.quick-btn:hover {
-  border-color: rgba(255, 255, 255, 0.36);
-  color: var(--text);
-}
-
-.quick-btn.is-active {
-  border-color: rgba(217, 197, 160, 0.56);
-  background: rgba(217, 197, 160, 0.16);
-  color: var(--accent);
 }
 
 .stage-float-tip {
@@ -1249,9 +1169,8 @@ main {
   width: 100%;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 22px;
+  gap: 18px;
+  padding: 24px;
 }
 
 .control-group {
@@ -1311,26 +1230,10 @@ input[type='range'] {
   color: #07090d;
 }
 
-.model-action-btn {
+.model-action-btn,
+.studio-reset-btn {
   width: 100%;
   padding: 12px 18px;
-}
-
-.studio-actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-
-.studio-shortcut-legend {
-  margin: 0;
-  padding-top: 12px;
-  border-top: 1px solid var(--border);
-  font-size: 10px;
-  line-height: 1.5;
-  letter-spacing: 0.04em;
-  color: var(--muted);
-  text-align: center;
 }
 
 /* Specimen Specs Card */
@@ -2204,13 +2107,6 @@ body.is-cinema .site-nav {
     gap: 14px 18px;
   }
 
-  .studio-dock .control-group:nth-child(5),
-  .model-action-btn,
-  .studio-actions,
-  .studio-shortcut-legend {
-    grid-column: 1 / -1;
-  }
-
   .projects-grid,
   .chapters-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2325,7 +2221,6 @@ body.is-cinema .site-nav {
     gap: 8px;
   }
 
-  .hero-cta > :first-child,
   .contact-row > :first-child,
   .cert-actions > :last-child {
     grid-column: 1 / -1;
@@ -2378,11 +2273,6 @@ body.is-cinema .site-nav {
     text-align: center;
   }
 
-  .studio-toolbar-right {
-    justify-content: space-between;
-  }
-
-  .studio-shortcut-legend,
   .stage-float-tip {
     display: none !important;
   }
@@ -2390,19 +2280,6 @@ body.is-cinema .site-nav {
   .studio-stage {
     height: clamp(230px, 36svh, 310px);
     border-radius: 18px;
-  }
-
-  .stage-quick-bar {
-    top: 10px;
-    right: 10px;
-    gap: 4px;
-  }
-
-  .quick-btn {
-    min-width: 30px;
-    height: 30px;
-    padding: 0 8px;
-    font-size: 10px;
   }
 
   .studio-dock {

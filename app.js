@@ -8,20 +8,24 @@ const ACT_WATCHDOG_MS = 35000;
 
 const storyAudio = createStoryAudioEngine();
 
+let lastSemanticSfxAt = 0;
+function playSfx(kind, param) {
+  if (kind !== 'hover' && kind !== 'slider') {
+    lastSemanticSfxAt = performance.now();
+  }
+  storyAudio.playUiSfx(kind, param);
+}
+
 const state = {
   content: null,
   certificates: [],
   projects: [],
   moreRepos: [],
-  moreReposExpanded: true,
   activeProjectFilter: 'all',
   storyScenes: [],
   studioModels: [],
   studioModel: 'dx4',
-  cameraPreset: 'orbit',
-  autoSpin: true,
   activeSection: 'hero',
-  bloomEnabled: !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   filmOpen: false,
   filmPlaying: false,
   filmAct: 0,
@@ -36,9 +40,6 @@ const state = {
   voiceEnabled: storyAudio.getSpeechSupported(),
   lockedPart: null,
   explodePct: 0,
-  waveFreq: 100,
-  warpPct: 100,
-  zoomPct: 100,
   material: 'titanium',
   quoteIndex: -1,
   quoteCount: 1,
@@ -80,12 +81,6 @@ const storyChaptersEl = document.getElementById('story-chapters');
 const timelineGridEl = document.getElementById('timeline-grid');
 
 const studioModelSwitcher = document.getElementById('studio-model-switcher');
-const studioCamPresets = document.getElementById('studio-cam-presets');
-const bloomToggleBtn = document.getElementById('bloom-toggle');
-const stageZoomInBtn = document.getElementById('stage-zoom-in');
-const stageZoomOutBtn = document.getElementById('stage-zoom-out');
-const stageAutoSpinBtn = document.getElementById('stage-autospin-btn');
-const stageExplodeToggleBtn = document.getElementById('stage-explode-toggle');
 const stageFloatTip = document.getElementById('stage-float-tip');
 const stageFloatTitle = document.getElementById('stage-float-title');
 const stageFloatDetail = document.getElementById('stage-float-detail');
@@ -94,16 +89,9 @@ const stageInspectText = document.getElementById('stage-inspect-text');
 const stageReadout = document.getElementById('stage-readout');
 const explodeSlider = document.getElementById('explode-slider');
 const explodeValue = document.getElementById('explode-value');
-const waveSlider = document.getElementById('wave-slider');
-const waveValue = document.getElementById('wave-value');
-const warpSlider = document.getElementById('warp-slider');
-const warpValue = document.getElementById('warp-value');
-const zoomSlider = document.getElementById('zoom-slider');
-const zoomValue = document.getElementById('zoom-value');
 const materialSwitcher = document.getElementById('material-switcher');
 const modelActionBtn = document.getElementById('model-action-btn');
 const modelActionLabel = document.getElementById('model-action-label');
-const pulseBtn = document.getElementById('pulse-btn');
 const resetBtn = document.getElementById('reset-btn');
 const studioSpecsEl = document.getElementById('studio-specs');
 
@@ -111,7 +99,6 @@ const projectFiltersEl = document.getElementById('project-filters');
 const projectsFeaturedEl = document.getElementById('projects-featured');
 const projectsGrid = document.getElementById('projects-grid');
 const moreReposSection = document.getElementById('more-repos-section');
-const moreReposToggle = document.getElementById('more-repos-toggle');
 const moreReposGrid = document.getElementById('more-repos-grid');
 const reposAllLink = document.getElementById('repos-all-link');
 
@@ -134,8 +121,6 @@ const certModalPdf = document.getElementById('cert-modal-pdf');
 const cinemaOverlay = document.getElementById('cinema-overlay');
 const cinemaAudioViz = document.getElementById('cinema-audio-viz');
 const cinemaActMeta = document.getElementById('cinema-act-meta');
-const cinemaVoiceBtn = document.getElementById('cinema-voice-btn');
-const cinemaSfxBtn = document.getElementById('cinema-sfx-btn');
 const cinemaReplayBtn = document.getElementById('cinema-replay-btn');
 const cinemaExitBtn = document.getElementById('cinema-exit-btn');
 const cinemaTitleOverlay = document.getElementById('cinema-title-overlay');
@@ -212,44 +197,8 @@ function setExplodeUI(pct, notifyWorld = true) {
   state.explodePct = Math.max(0, Math.min(100, Math.round(pct)));
   if (explodeSlider) explodeSlider.value = String(state.explodePct);
   if (explodeValue) explodeValue.textContent = `${state.explodePct}%`;
-  if (stageExplodeToggleBtn) {
-    const isExp = state.explodePct >= 20;
-    stageExplodeToggleBtn.classList.toggle('is-active', isExp);
-    stageExplodeToggleBtn.setAttribute('aria-pressed', String(isExp));
-  }
   updateStageReadout();
   if (notifyWorld && world) world.setExplode(state.explodePct / 100);
-}
-
-function setWaveUI(val) {
-  state.waveFreq = Math.max(40, Math.min(240, Math.round(val)));
-  if (waveSlider) waveSlider.value = String(state.waveFreq);
-  const ghz = (2.4 + (state.waveFreq - 100) * 0.0006).toFixed(3);
-  if (waveValue) waveValue.textContent = `${ghz} GHz`;
-  if (world) world.setWaveFrequency(state.waveFreq / 100);
-}
-
-function setWarpUI(val) {
-  state.warpPct = Math.max(30, Math.min(320, Math.round(val)));
-  if (warpSlider) warpSlider.value = String(state.warpPct);
-  if (warpValue) warpValue.textContent = `${(state.warpPct / 100).toFixed(1)}x`;
-  if (world) world.setWarpBoost(state.warpPct / 100);
-}
-
-function setZoomUI(val, notifyWorld = true) {
-  state.zoomPct = Math.max(72, Math.min(145, Math.round(val)));
-  if (zoomSlider) zoomSlider.value = String(state.zoomPct);
-  if (zoomValue) zoomValue.textContent = `${(state.zoomPct / 100).toFixed(2).replace(/\.00$/, '.0')}x`;
-  if (notifyWorld && world) world.setZoom(state.zoomPct / 100);
-}
-
-function setAutoSpinUI(enabled) {
-  state.autoSpin = Boolean(enabled);
-  if (stageAutoSpinBtn) {
-    stageAutoSpinBtn.classList.toggle('is-active', state.autoSpin);
-    stageAutoSpinBtn.setAttribute('aria-pressed', String(state.autoSpin));
-  }
-  if (world) world.setAutoSpin(state.autoSpin);
 }
 
 function setMaterialUI(mode) {
@@ -262,27 +211,6 @@ function setMaterialUI(mode) {
   }
   updateStageReadout();
   if (world) world.setMaterialMode(valid);
-}
-
-function setCameraPresetUI(preset) {
-  const valid = ['orbit', 'macro', 'top', 'side'].includes(preset) ? preset : 'orbit';
-  state.cameraPreset = valid;
-  if (studioCamPresets) {
-    studioCamPresets.querySelectorAll('[data-cam]').forEach((btn) => {
-      btn.classList.toggle('is-active', btn.dataset.cam === valid);
-    });
-  }
-  if (world) world.setCameraPreset(valid);
-}
-
-function setBloomUI(enabled) {
-  state.bloomEnabled = Boolean(enabled);
-  if (bloomToggleBtn) {
-    bloomToggleBtn.classList.toggle('is-active', state.bloomEnabled);
-    bloomToggleBtn.setAttribute('aria-pressed', String(state.bloomEnabled));
-    bloomToggleBtn.textContent = state.bloomEnabled ? 'Bloom On' : 'Bloom Off';
-  }
-  if (world) world.setBloomEnabled(state.bloomEnabled);
 }
 
 function setStudioModelUI(modelKey, shouldScroll = false) {
@@ -423,6 +351,7 @@ function renderAbout() {
       if (world && part) {
         world.highlightPart(part);
         if (part !== 'monochrome') world.setExplode(0.45);
+        playSfx('inspect');
       }
     });
     btn.addEventListener('pointerleave', () => {
@@ -432,6 +361,7 @@ function renderAbout() {
       }
     });
     btn.addEventListener('click', () => {
+      playSfx('inspect');
       if (state.lockedPart === part) {
         state.lockedPart = null;
         btn.classList.remove('is-active');
@@ -573,6 +503,7 @@ function setupLiteraryQuotes(rawQuotes) {
 
   const onManualShuffle = () => {
     if (quotes.length <= 1) return;
+    playSfx('quote');
     rotateNext();
     restartTimer();
   };
@@ -635,8 +566,8 @@ function renderStorySection() {
       });
       card.addEventListener('pointerleave', () => {
         if (!world || state.filmOpen) return;
-        world.setWaveFrequency(state.waveFreq / 100);
-        world.setWarpBoost(state.warpPct / 100);
+        world.setWaveFrequency(1.0);
+        world.setWarpBoost(1.0);
       });
     });
   }
@@ -708,25 +639,6 @@ function syncAudioViz() {
       bar.style.animation = '';
     });
   }
-}
-
-function syncAudioButtons() {
-  const supported = storyAudio.getSpeechSupported();
-  if (cinemaVoiceBtn) {
-    cinemaVoiceBtn.disabled = !supported;
-    const on = supported && state.voiceEnabled;
-    cinemaVoiceBtn.classList.toggle('is-active', on);
-    cinemaVoiceBtn.classList.toggle('is-muted', !on);
-    cinemaVoiceBtn.setAttribute('aria-pressed', String(on));
-    cinemaVoiceBtn.textContent = !supported ? 'No Voice' : (on ? 'Voice On' : 'Voice Off');
-  }
-  if (cinemaSfxBtn) {
-    cinemaSfxBtn.classList.toggle('is-active', state.sfxEnabled);
-    cinemaSfxBtn.classList.toggle('is-muted', !state.sfxEnabled);
-    cinemaSfxBtn.setAttribute('aria-pressed', String(state.sfxEnabled));
-    cinemaSfxBtn.textContent = state.sfxEnabled ? 'SFX On' : 'SFX Off';
-  }
-  syncAudioViz();
 }
 
 function clearPendingBeatTimer() {
@@ -910,7 +822,7 @@ function openCinemaFilm(startAct = 0, autoplay = true) {
   document.body.classList.add('is-cinema');
   cinemaOverlay.hidden = false;
   cinemaPlayBtn.textContent = autoplay ? 'Pause' : 'Play';
-  syncAudioButtons();
+  syncAudioViz();
   syncBodyLock();
 
   if (world) world.setFilmMode(true);
@@ -990,6 +902,7 @@ function renderProjectFilters() {
 
   projectFiltersEl.querySelectorAll('[data-filter]').forEach((btn) => {
     btn.addEventListener('click', () => {
+      playSfx('switch');
       state.activeProjectFilter = btn.dataset.filter || 'all';
       renderProjectFilters();
       renderProjects();
@@ -1078,11 +991,7 @@ function renderMoreRepos() {
     return;
   }
   moreReposSection.hidden = false;
-  moreReposGrid.hidden = !state.moreReposExpanded;
-  if (moreReposToggle) {
-    moreReposToggle.textContent = state.moreReposExpanded ? 'Collapse' : `Expand (${state.moreRepos.length})`;
-    moreReposToggle.setAttribute('aria-expanded', String(state.moreReposExpanded));
-  }
+  moreReposGrid.hidden = false;
   moreReposGrid.innerHTML = state.moreRepos.map((r) => `
     <a class="glass-card mini-repo-card" href="${escapeHtml(r.url)}" target="_blank" rel="noreferrer">
       <div class="mini-repo-top">
@@ -1170,19 +1079,25 @@ function openCertModal(index) {
   certModalPdf.href = cert.pdf || cert.image;
   certModal.classList.add('is-open');
   certModal.setAttribute('aria-hidden', 'false');
+  playSfx('modalOpen');
   syncBodyLock();
 }
 
 function closeCertModal() {
+  const wasOpen = certModal.classList.contains('is-open');
   certModal.classList.remove('is-open');
   certModal.setAttribute('aria-hidden', 'true');
+  if (wasOpen) playSfx('modalClose');
   syncBodyLock();
 }
 
 function setMobileNav(open) {
+  const wasOpen = mobileNav.classList.contains('is-open');
   mobileNav.classList.toggle('is-open', open);
   mobileNav.setAttribute('aria-hidden', String(!open));
   menuToggleBtn.setAttribute('aria-expanded', String(open));
+  if (open && !wasOpen) playSfx('modalOpen');
+  else if (!open && wasOpen) playSfx('modalClose');
   syncBodyLock();
 }
 
@@ -1282,6 +1197,50 @@ async function enrichFromGitHub() {
 }
 
 function bindEvents() {
+  // Seamless first-gesture audio unlock anywhere on the site
+  const unlockOnce = () => {
+    storyAudio.unlock();
+    window.removeEventListener('pointerdown', unlockOnce);
+    window.removeEventListener('keydown', unlockOnce);
+  };
+  window.addEventListener('pointerdown', unlockOnce, { passive: true });
+  window.addEventListener('keydown', unlockOnce, { passive: true });
+
+  // Subtle delegated hover micro-tick on interactive elements (desktop only)
+  const HOVER_SEL = '.nav-links a, .mobile-nav-panel a, .btn-primary, .btn-glass, .model-tab, .filter-pill, .story-pill, .seg-btn, .logo-item, .project-card, .featured-card, .mini-repo-card, .hud-chip, .nav-film-btn';
+  let lastHoverEl = null;
+  document.addEventListener('pointerover', (e) => {
+    if (e.pointerType === 'touch' || !state.sfxEnabled) return;
+    const target = e.target.closest(HOVER_SEL);
+    if (!target || target === lastHoverEl) return;
+    lastHoverEl = target;
+    storyAudio.playUiSfx('hover');
+  }, { passive: true });
+  document.addEventListener('pointerout', (e) => {
+    if (lastHoverEl && (!e.relatedTarget || !lastHoverEl.contains(e.relatedTarget))) {
+      lastHoverEl = null;
+    }
+  }, { passive: true });
+
+  // Generic crisp click fallback for buttons/cards without a dedicated semantic SFX
+  const CLICK_SEL = '.btn-primary, .btn-glass, .project-card, .featured-card, .mini-repo-card, .story-pill';
+  document.addEventListener('click', (e) => {
+    if (!state.sfxEnabled) return;
+    if (performance.now() - lastSemanticSfxAt < 80) return;
+    if (e.target.closest(CLICK_SEL)) {
+      storyAudio.unlock();
+      storyAudio.playUiSfx('click');
+    }
+  });
+
+  // Navbar & drawer navigation chimes
+  document.querySelectorAll('.nav-links a, .brand-link, .mobile-nav-panel a').forEach((link) => {
+    link.addEventListener('click', () => {
+      storyAudio.unlock();
+      playSfx('nav');
+    });
+  });
+
   filmNavBtn.addEventListener('click', () => openCinemaFilm(0, true));
   heroFilmBtn.addEventListener('click', () => openCinemaFilm(0, true));
   storyWatchBtn.addEventListener('click', () => openCinemaFilm(0, true));
@@ -1290,28 +1249,6 @@ function bindEvents() {
   }
 
   cinemaExitBtn.addEventListener('click', closeCinemaFilm);
-  if (cinemaVoiceBtn) {
-    cinemaVoiceBtn.addEventListener('click', () => {
-      if (!storyAudio.getSpeechSupported()) return;
-      state.voiceEnabled = !state.voiceEnabled;
-      storyAudio.setVoiceEnabled(state.voiceEnabled);
-      syncAudioButtons();
-      if (state.voiceEnabled && state.filmOpen && state.filmPlaying) {
-        triggerFilmBeat(state.filmLastBeat === 1 ? 1 : 0, { withAudio: true });
-      }
-    });
-  }
-  if (cinemaSfxBtn) {
-    cinemaSfxBtn.addEventListener('click', () => {
-      state.sfxEnabled = !state.sfxEnabled;
-      storyAudio.setSfxEnabled(state.sfxEnabled);
-      syncAudioButtons();
-      if (state.sfxEnabled && state.filmOpen) {
-        storyAudio.unlock();
-        storyAudio.playTransition();
-      }
-    });
-  }
   cinemaReplayBtn.addEventListener('click', () => {
     state.filmPlaying = true;
     state.filmLastTick = performance.now();
@@ -1332,37 +1269,16 @@ function bindEvents() {
 
   if (studioModelSwitcher) {
     studioModelSwitcher.querySelectorAll('[data-model]').forEach((btn) => {
-      btn.addEventListener('click', () => setStudioModelUI(btn.dataset.model, false));
+      btn.addEventListener('click', () => {
+        playSfx('switch');
+        setStudioModelUI(btn.dataset.model, false);
+      });
     });
   }
 
-  if (studioCamPresets) {
-    studioCamPresets.querySelectorAll('[data-cam]').forEach((btn) => {
-      btn.addEventListener('click', () => setCameraPresetUI(btn.dataset.cam));
-    });
-  }
-
-  if (bloomToggleBtn) {
-    bloomToggleBtn.addEventListener('click', () => setBloomUI(!state.bloomEnabled));
-  }
-
-  if (stageZoomInBtn) {
-    stageZoomInBtn.addEventListener('click', () => setZoomUI(state.zoomPct + 12));
-  }
-  if (stageZoomOutBtn) {
-    stageZoomOutBtn.addEventListener('click', () => setZoomUI(state.zoomPct - 12));
-  }
-  if (stageAutoSpinBtn) {
-    stageAutoSpinBtn.addEventListener('click', () => setAutoSpinUI(!state.autoSpin));
-  }
-  if (stageExplodeToggleBtn) {
-    stageExplodeToggleBtn.addEventListener('click', () => {
-      setExplodeUI(state.explodePct > 25 ? 0 : 72);
-      if (world) world.pulseRipple();
-    });
-  }
   if (modelActionBtn) {
     modelActionBtn.addEventListener('click', () => {
+      playSfx('action', state.studioModel);
       if (world) world.triggerModelAction();
     });
   }
@@ -1371,41 +1287,31 @@ function bindEvents() {
     explodeSlider.addEventListener('input', () => {
       state.lockedPart = null;
       logoPhilosophyEl.querySelectorAll('.logo-item').forEach((b) => b.classList.remove('is-active'));
-      setExplodeUI(Number(explodeSlider.value));
+      const val = Number(explodeSlider.value);
+      setExplodeUI(val);
+      playSfx('slider', val / 100);
     });
   }
-  if (waveSlider) waveSlider.addEventListener('input', () => setWaveUI(Number(waveSlider.value)));
-  if (warpSlider) warpSlider.addEventListener('input', () => setWarpUI(Number(warpSlider.value)));
-  if (zoomSlider) zoomSlider.addEventListener('input', () => setZoomUI(Number(zoomSlider.value)));
 
   if (materialSwitcher) {
     materialSwitcher.querySelectorAll('.seg-btn').forEach((btn) => {
-      btn.addEventListener('click', () => setMaterialUI(btn.dataset.material));
+      btn.addEventListener('click', () => {
+        playSfx('switch');
+        setMaterialUI(btn.dataset.material);
+      });
     });
   }
-  if (pulseBtn) pulseBtn.addEventListener('click', () => { if (world) world.pulseRipple(); });
   if (resetBtn) {
     resetBtn.addEventListener('click', () => {
+      playSfx('click');
       state.lockedPart = null;
       logoPhilosophyEl.querySelectorAll('.logo-item').forEach((b) => b.classList.remove('is-active'));
       setExplodeUI(0);
-      setWaveUI(100);
-      setWarpUI(100);
-      setZoomUI(100);
-      setAutoSpinUI(true);
-      setCameraPresetUI('orbit');
       setMaterialUI('titanium');
       if (world) {
         world.highlightPart(null);
         world.resetRotation();
       }
-    });
-  }
-
-  if (moreReposToggle) {
-    moreReposToggle.addEventListener('click', () => {
-      state.moreReposExpanded = !state.moreReposExpanded;
-      renderMoreRepos();
     });
   }
 
@@ -1438,10 +1344,10 @@ function bindEvents() {
       } else if (e.key.toLowerCase() === 'm') {
         const anyOn = state.sfxEnabled || (state.voiceEnabled && storyAudio.getSpeechSupported());
         state.sfxEnabled = !anyOn;
-        if (storyAudio.getSpeechSupported()) state.voiceEnabled = !anyOn;
+        state.voiceEnabled = storyAudio.getSpeechSupported() ? !anyOn : false;
         storyAudio.setSfxEnabled(state.sfxEnabled);
         storyAudio.setVoiceEnabled(state.voiceEnabled);
-        syncAudioButtons();
+        syncAudioViz();
       }
       return;
     }
@@ -1451,14 +1357,16 @@ function bindEvents() {
     const inEditable = e.target && e.target.closest('input, textarea, select, [contenteditable="true"]');
     if (state.activeSection === 'studio' && !modalOpen && !inEditable && !e.ctrlKey && !e.metaKey && !e.altKey) {
       const key = e.key.toLowerCase();
-      if (key === '1') setStudioModelUI('dx4', false);
-      else if (key === '2') setStudioModelUI('rfsuite', false);
-      else if (key === '3') setStudioModelUI('drone', false);
-      else if (key === '4') setStudioModelUI('sumobot', false);
+      if (key === '1') { playSfx('switch'); setStudioModelUI('dx4', false); }
+      else if (key === '2') { playSfx('switch'); setStudioModelUI('rfsuite', false); }
+      else if (key === '3') { playSfx('switch'); setStudioModelUI('drone', false); }
+      else if (key === '4') { playSfx('switch'); setStudioModelUI('sumobot', false); }
       else if (key === 'e') {
+        playSfx('pulse');
         setExplodeUI(state.explodePct > 25 ? 0 : 72);
         if (world) world.pulseRipple();
       } else if (key === 'w') {
+        playSfx('switch');
         const order = ['titanium', 'obsidian', 'wireframe'];
         const next = order[(order.indexOf(state.material) + 1) % order.length];
         setMaterialUI(next);
@@ -1468,6 +1376,7 @@ function bindEvents() {
         const focusedInteractive = document.activeElement && document.activeElement.closest('button, a');
         if (!focusedInteractive) {
           e.preventDefault();
+          playSfx('action', state.studioModel);
           if (world) world.triggerModelAction();
         }
       }
@@ -1507,12 +1416,12 @@ async function init() {
 
   try {
     world = createSpatialWorld(canvas);
-    world.setBloomEnabled(state.bloomEnabled);
-    setBloomUI(state.bloomEnabled);
-    setAutoSpinUI(state.autoSpin);
-    world.onExplodeChange((pct) => setExplodeUI(pct, false));
-    world.onZoomChange((pct) => setZoomUI(pct, false));
+    world.onExplodeChange((pct) => {
+      setExplodeUI(pct, false);
+      playSfx('pulse');
+    });
     world.onInspectPart((info) => {
+      if (info && info.locked) playSfx('inspect');
       if (stageInspectText && stageInspectHud) {
         if (info && info.label) {
           stageInspectHud.classList.add('is-inspecting');
@@ -1547,7 +1456,6 @@ async function init() {
   }
 
   setupScroll();
-  syncAudioButtons();
   window.addEventListener('beforeunload', () => storyAudio.dispose());
   enrichFromGitHub();
 }

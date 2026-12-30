@@ -91,9 +91,6 @@
                 <span aria-hidden="true">▶</span>
                 <span>Watch 3D Story</span>
               </button>
-              <a class="btn-glass" href="#studio">
-                <span>3D Space Studio</span>
-              </a>
               <a class="btn-glass" href="#work">
                 <span>Selected Work</span>
                 <span aria-hidden="true">↓</span>
@@ -211,16 +208,6 @@
             <button class="model-tab" data-model="drone" type="button" role="tab" aria-selected="false">Mini Drone</button>
             <button class="model-tab" data-model="sumobot" type="button" role="tab" aria-selected="false">Sumobot RC</button>
           </div>
-
-          <div class="studio-toolbar-right">
-            <div id="studio-cam-presets" class="cam-presets" role="group" aria-label="Camera angle presets">
-              <button class="mini-pill is-active" data-cam="orbit" type="button">Orbit</button>
-              <button class="mini-pill" data-cam="macro" type="button">Macro</button>
-              <button class="mini-pill" data-cam="top" type="button">Top</button>
-              <button class="mini-pill" data-cam="side" type="button">Side</button>
-            </div>
-            <button id="bloom-toggle" class="mini-pill is-active" type="button" aria-pressed="true">Bloom On</button>
-          </div>
         </div>
 
         <div class="studio-cockpit">
@@ -229,13 +216,6 @@
             <span class="reticle tr" aria-hidden="true"></span>
             <span class="reticle bl" aria-hidden="true"></span>
             <span class="reticle br" aria-hidden="true"></span>
-
-            <div class="stage-quick-bar mono" role="group" aria-label="Viewport quick actions">
-              <button id="stage-zoom-in" class="quick-btn" type="button" title="Zoom in" aria-label="Zoom in">+</button>
-              <button id="stage-zoom-out" class="quick-btn" type="button" title="Zoom out" aria-label="Zoom out">−</button>
-              <button id="stage-autospin-btn" class="quick-btn is-active" type="button" aria-pressed="true" title="Toggle auto-spin">Spin</button>
-              <button id="stage-explode-toggle" class="quick-btn" type="button" aria-pressed="false" title="Toggle exploded view (E)">Explode</button>
-            </div>
 
             <div id="stage-float-tip" class="stage-float-tip mono" hidden aria-hidden="true">
               <strong id="stage-float-title"></strong>
@@ -256,21 +236,6 @@
               </div>
 
               <div class="control-group">
-                <div class="control-label mono"><span>Wave</span><b id="wave-value">2.400 GHz</b></div>
-                <input id="wave-slider" type="range" min="40" max="240" step="5" value="100" aria-label="RF wave frequency" />
-              </div>
-
-              <div class="control-group">
-                <div class="control-label mono"><span>Warp</span><b id="warp-value">1.0x</b></div>
-                <input id="warp-slider" type="range" min="30" max="320" step="10" value="100" aria-label="Starfield warp speed" />
-              </div>
-
-              <div class="control-group">
-                <div class="control-label mono"><span>Zoom</span><b id="zoom-value">1.0x</b></div>
-                <input id="zoom-slider" type="range" min="72" max="145" step="1" value="100" aria-label="3D camera zoom" />
-              </div>
-
-              <div class="control-group">
                 <div class="control-label mono"><span>Finish</span></div>
                 <div class="segmented" id="material-switcher">
                   <button class="seg-btn is-active" data-material="titanium" type="button">Titanium</button>
@@ -284,14 +249,7 @@
                 <span id="model-action-label">Resonance Surge</span>
               </button>
 
-              <div class="studio-actions">
-                <button id="pulse-btn" class="btn-glass small" type="button">Pulse</button>
-                <button id="reset-btn" class="btn-glass small" type="button">Reset</button>
-              </div>
-
-              <p class="studio-shortcut-legend mono">
-                Keys: 1-4 Model · E Explode · Space Action · W Finish · R Reset
-              </p>
+              <button id="reset-btn" class="btn-glass small studio-reset-btn" type="button">Reset</button>
             </div>
           </aside>
         </div>
@@ -320,9 +278,8 @@
         <div id="projects-grid" class="projects-grid"></div>
 
         <div id="more-repos-section" class="sub-section" hidden>
-          <div class="sub-head-split reveal">
+          <div class="sub-head reveal">
             <p class="card-kicker mono">MORE PUBLIC REPOSITORIES (LIVE FROM GITHUB)</p>
-            <button id="more-repos-toggle" class="mini-pill" type="button" aria-expanded="true">Collapse</button>
           </div>
           <div id="more-repos-grid" class="more-repos-grid"></div>
         </div>
@@ -411,8 +368,6 @@
         <span id="cinema-act-meta">ACT 01 / 06 · 6TH GRADE</span>
       </div>
       <div class="cinema-top-actions">
-        <button id="cinema-voice-btn" class="hud-chip mono is-active" type="button" aria-pressed="true" title="Toggle voice narration">Voice On</button>
-        <button id="cinema-sfx-btn" class="hud-chip mono is-active" type="button" aria-pressed="true" title="Toggle sound effects &amp; ambient score">SFX On</button>
         <button id="cinema-replay-btn" class="hud-chip mono" type="button">Replay</button>
         <button id="cinema-exit-btn" class="hud-chip danger mono" type="button">Exit</button>
       </div>

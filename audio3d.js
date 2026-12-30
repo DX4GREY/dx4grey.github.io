@@ -31,6 +31,8 @@ export function createStoryAudioEngine() {
   let sfxEnabled = true;
   let voiceEnabled = true;
   let disposed = false;
+  let lastHoverAt = 0;
+  let lastSliderAt = 0;
 
   // Neural MP3 narration element (reused across all acts)
   const audioSupported = typeof window !== 'undefined' && typeof Audio !== 'undefined';
@@ -630,6 +632,92 @@ export function createStoryAudioEngine() {
     }
   };
 
+  const playUiSfx = (kind, param = null) => {
+    if (!ctx || ctx.state !== 'running' || !sfxEnabled || disposed) return;
+    const nowMs = performance.now();
+
+    if (kind === 'hover') {
+      if (nowMs - lastHoverAt < 55) return;
+      lastHoverAt = nowMs;
+      playTone({ freq: 1850, endFreq: 1620, type: 'sine', duration: 0.022, gain: 0.022, attack: 0.004 });
+      return;
+    }
+
+    if (kind === 'slider') {
+      if (nowMs - lastSliderAt < 45) return;
+      lastSliderAt = nowMs;
+      const t = Math.max(0, Math.min(1, Number(param) || 0));
+      playTone({ freq: 880 + t * 760, type: 'triangle', duration: 0.018, gain: 0.03, attack: 0.003 });
+      return;
+    }
+
+    if (kind === 'click') {
+      playNoise({ duration: 0.022, filterType: 'bandpass', freq: 2200, q: 3.5, gain: 0.065 });
+      playTone({ freq: 520, endFreq: 340, type: 'sine', duration: 0.045, gain: 0.045, attack: 0.005 });
+      return;
+    }
+
+    if (kind === 'nav') {
+      playTone({ freq: 660, type: 'sine', delay: 0, duration: 0.095, gain: 0.05, attack: 0.008 });
+      playTone({ freq: 990, type: 'sine', delay: 0.028, duration: 0.115, gain: 0.04, attack: 0.008 });
+      return;
+    }
+
+    if (kind === 'switch') {
+      playTone({ freq: 420, endFreq: 640, type: 'triangle', duration: 0.068, gain: 0.062, attack: 0.005 });
+      return;
+    }
+
+    if (kind === 'pulse') {
+      playTone({ freq: 145, endFreq: 64, type: 'sine', duration: 0.28, gain: 0.14, attack: 0.008 });
+      playTone({ freq: 587.33, type: 'sine', delay: 0.03, duration: 0.34, gain: 0.055, attack: 0.015 });
+      return;
+    }
+
+    if (kind === 'inspect') {
+      playTone({ freq: 1180, endFreq: 1320, type: 'sine', duration: 0.048, gain: 0.032, attack: 0.006 });
+      return;
+    }
+
+    if (kind === 'modalOpen') {
+      playTone({ freq: 420, endFreq: 640, type: 'sine', duration: 0.16, gain: 0.06, attack: 0.02 });
+      playTone({ freq: 630, endFreq: 840, type: 'triangle', delay: 0.04, duration: 0.14, gain: 0.035, attack: 0.02 });
+      return;
+    }
+
+    if (kind === 'modalClose') {
+      playTone({ freq: 520, endFreq: 320, type: 'sine', duration: 0.16, gain: 0.055, attack: 0.015 });
+      return;
+    }
+
+    if (kind === 'quote') {
+      playTone({ freq: 329.63, type: 'sine', delay: 0, duration: 0.26, gain: 0.06, attack: 0.01 });
+      playTone({ freq: 493.88, type: 'triangle', delay: 0.05, duration: 0.28, gain: 0.045, attack: 0.012 });
+      return;
+    }
+
+    if (kind === 'action') {
+      const mode = String(param || 'dx4');
+      if (mode === 'rfsuite') {
+        playTone({ freq: 820, endFreq: 1860, type: 'sine', duration: 0.16, gain: 0.07, attack: 0.008 });
+        playTone({ freq: 1860, endFreq: 1120, type: 'triangle', delay: 0.16, duration: 0.22, gain: 0.06, attack: 0.01 });
+        playTypingBurst(5, 0.08, 0.045, 2900);
+      } else if (mode === 'drone') {
+        playNoise({ duration: 0.65, filterType: 'bandpass', freq: 480, endFreq: 1450, q: 2.8, gain: 0.095 });
+        playTone({ freq: 180, endFreq: 420, type: 'sawtooth', duration: 0.55, gain: 0.035, attack: 0.08 });
+      } else if (mode === 'sumobot') {
+        playTone({ freq: 320, endFreq: 480, type: 'square', delay: 0, duration: 0.08, gain: 0.045, attack: 0.005 });
+        playTone({ freq: 420, endFreq: 680, type: 'square', delay: 0.11, duration: 0.11, gain: 0.045, attack: 0.005 });
+        playTone({ freq: 110, endFreq: 58, type: 'sine', delay: 0.05, duration: 0.28, gain: 0.12, attack: 0.01 });
+      } else {
+        // DX4 Resonance Surge
+        playTone({ freq: 293.66, type: 'sine', delay: 0, duration: 0.55, gain: 0.09, attack: 0.012 });
+        playTone({ freq: 440, type: 'triangle', delay: 0.06, duration: 0.58, gain: 0.07, attack: 0.015 });
+        playTone({ freq: 659.25, type: 'sine', delay: 0.12, duration: 0.65, gain: 0.06, attack: 0.02 });
+      }
+    }
+  };
+
   const getVoiceLevel = () => {
     if (voiceMode !== 'mp3' || !speaking || !voiceAnalyser || !voiceFreqData) {
       smoothLevel *= 0.82;
@@ -673,6 +761,7 @@ export function createStoryAudioEngine() {
     preloadActAudio,
     playActCue,
     playTransition,
+    playUiSfx,
     speakBeat,
     cancelSpeech,
     getSpeechSupported: () => audioSupported || speechSupported,
