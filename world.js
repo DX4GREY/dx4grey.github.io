@@ -261,106 +261,6 @@ function tagPartGroup(group, partKey, partLabel, partDetail) {
   });
 }
 
-function createAccretionHaloMaterial() {
-  return new THREE.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-    blending: THREE.AdditiveBlending,
-    uniforms: {
-      uTime: { value: 0 },
-      uPulse: { value: 0 },
-      uOpacity: { value: 0.34 }
-    },
-    vertexShader: `
-      varying vec2 vUv;
-      void main() {
-        vUv = uv;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-      }
-    `,
-    fragmentShader: `
-      uniform float uTime;
-      uniform float uPulse;
-      uniform float uOpacity;
-      varying vec2 vUv;
-      void main() {
-        vec2 p = vUv * 2.0 - 1.0;
-        float r = length(p);
-        float a = atan(p.y, p.x);
-        float ring = smoothstep(0.78, 0.82, r) * (1.0 - smoothstep(0.92, 0.99, r));
-        float scan = 0.45 + 0.55 * sin(r * 48.0 - uTime * 3.2);
-        float sweep = 0.5 + 0.5 * sin(a * 3.0 - uTime * 1.4);
-        vec3 col = mix(vec3(0.55, 0.78, 0.96), vec3(0.88, 0.78, 0.58), sweep);
-        float alpha = ring * (0.35 + 0.65 * scan) * (0.55 + 0.45 * sweep) * (uOpacity + uPulse * 0.42);
-        gl_FragColor = vec4(col * (1.1 + uPulse * 0.8), clamp(alpha, 0.0, 0.9));
-      }
-    `
-  });
-}
-
-function createConduitMaterial(colorHex = 0xd9c5a0, speed = 1.6) {
-  return new THREE.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-    uniforms: {
-      uTime: { value: 0 },
-      uColor: { value: new THREE.Color(colorHex) },
-      uSpeed: { value: speed },
-      uPulse: { value: 0 }
-    },
-    vertexShader: `
-      varying vec2 vUv;
-      void main() {
-        vUv = uv;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-      }
-    `,
-    fragmentShader: `
-      uniform float uTime;
-      uniform vec3 uColor;
-      uniform float uSpeed;
-      uniform float uPulse;
-      varying vec2 vUv;
-      void main() {
-        float packet = pow(max(0.0, sin((vUv.x * 6.28318 * 2.0) - uTime * uSpeed * 2.5)), 8.0);
-        float base = 0.18;
-        float alpha = clamp(base + packet * 0.82 + uPulse * 0.35, 0.0, 1.0);
-        gl_FragColor = vec4(uColor * (1.0 + packet * 1.3 + uPulse * 0.8), alpha);
-      }
-    `
-  });
-}
-
-function buildMiniProbe(accentHex = 0xd9c5a0) {
-  const g = new THREE.Group();
-  const bodyMat = new THREE.MeshPhysicalMaterial({ color: 0xdfe7f2, metalness: 0.92, roughness: 0.18, clearcoat: 0.7 });
-  const darkMat = new THREE.MeshStandardMaterial({ color: 0x1d2532, metalness: 0.85, roughness: 0.28 });
-  const glowMat = new THREE.MeshBasicMaterial({ color: accentHex });
-
-  const pod = new THREE.Mesh(new THREE.OctahedronGeometry(0.14, 1), bodyMat);
-  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.018, 8, 24), darkMat);
-  collar.rotation.x = Math.PI / 2;
-  const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 10), glowMat);
-  beacon.position.y = 0.16;
-  const antenna = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.012, 0.28, 6), bodyMat);
-  antenna.position.y = 0.08;
-
-  const wingGeo = new THREE.BoxGeometry(0.28, 0.015, 0.11);
-  const wingL = new THREE.Mesh(wingGeo, darkMat);
-  wingL.position.x = -0.24;
-  const wingR = wingL.clone();
-  wingR.position.x = 0.24;
-  const trimL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.02, 0.018), glowMat);
-  trimL.position.set(-0.24, 0, 0);
-  const trimR = trimL.clone();
-  trimR.position.x = 0.24;
-
-  g.add(pod, collar, beacon, antenna, wingL, wingR, trimL, trimR);
-  return g;
-}
-
 function buildDx4Sculpture() {
   const root = new THREE.Group();
 
@@ -394,28 +294,16 @@ function buildDx4Sculpture() {
     clearcoatRoughness: 0.12
   });
 
-  const fiberMat = new THREE.MeshBasicMaterial({
-    color: 0xaed4f5,
-    transparent: true,
-    opacity: 0.78
-  });
-
-  const goldFiberMat = new THREE.MeshBasicMaterial({
-    color: 0xd9c5a0,
-    transparent: true,
-    opacity: 0.85
-  });
-
   const orbitalMat = new THREE.MeshBasicMaterial({
     color: 0xbac7d6,
     transparent: true,
-    opacity: 0.38
+    opacity: 0.24
   });
 
   const warmOrbitalMat = new THREE.MeshBasicMaterial({
     color: 0xd9c5a0,
     transparent: true,
-    opacity: 0.38
+    opacity: 0.22
   });
 
   // 1. Frosted Obsidian Backing Disc
@@ -429,7 +317,7 @@ function buildDx4Sculpture() {
   tagPartGroup(backingGroup, 'backing', 'Obsidian Backing Plate', 'Frosted dark disc anchoring the layered DX4GREY monogram.');
   root.add(backingGroup);
 
-  // 3. Outer Ring + 24 Hex Micro-Bolts + 72 Radial Vernier Ticks (layer: 'ring')
+  // 2. Outer Ring (layer: 'ring')
   const ringGroup = new THREE.Group();
   const outerRingMat = primaryMat.clone();
   const outerRing = new THREE.Mesh(new THREE.TorusGeometry(1.88, 0.145, 28, 96), outerRingMat);
@@ -440,49 +328,12 @@ function buildDx4Sculpture() {
   innerTrim.position.z = 0.09;
   const innerTrimBack = innerTrim.clone();
   innerTrimBack.position.z = -0.09;
-  const fiberChannel = new THREE.Mesh(new THREE.TorusGeometry(1.88, 0.018, 10, 96), fiberMat);
-  fiberChannel.position.z = 0.138;
-  const fiberChannelBack = fiberChannel.clone();
-  fiberChannelBack.position.z = -0.138;
-  ringGroup.add(innerTrim, innerTrimBack, fiberChannel, fiberChannelBack);
+  ringGroup.add(innerTrim, innerTrimBack);
 
-  // 24 InstancedMesh Hex Bolts
-  const boltCount = 24;
-  const boltGeo = new THREE.CylinderGeometry(0.036, 0.036, 0.34, 6);
-  boltGeo.rotateX(Math.PI / 2);
-  const boltMat = new THREE.MeshStandardMaterial({ color: 0xd9c5a0, metalness: 0.94, roughness: 0.22 });
-  const bolts = new THREE.InstancedMesh(boltGeo, boltMat, boltCount);
-  const dObj = new THREE.Object3D();
-  for (let i = 0; i < boltCount; i++) {
-    const a = (i / boltCount) * Math.PI * 2;
-    dObj.position.set(Math.cos(a) * 1.88, Math.sin(a) * 1.88, 0);
-    dObj.rotation.set(0, 0, a);
-    dObj.updateMatrix();
-    bolts.setMatrixAt(i, dObj.matrix);
-  }
-  ringGroup.add(bolts);
-
-  // 72 InstancedMesh Radial Vernier Compass Ticks
-  const tickCount = 72;
-  const tickGeo = new THREE.BoxGeometry(0.07, 0.012, 0.02);
-  const tickMat = new THREE.MeshBasicMaterial({ color: 0xc5d6e6, transparent: true, opacity: 0.72 });
-  const ticks = new THREE.InstancedMesh(tickGeo, tickMat, tickCount);
-  for (let i = 0; i < tickCount; i++) {
-    const a = (i / tickCount) * Math.PI * 2;
-    const isMajor = i % 6 === 0;
-    const r = isMajor ? 2.1 : 2.08;
-    dObj.position.set(Math.cos(a) * r, Math.sin(a) * r, 0.02);
-    dObj.rotation.set(0, 0, a);
-    dObj.scale.set(isMajor ? 1.8 : 0.85, isMajor ? 1.5 : 1.0, 1);
-    dObj.updateMatrix();
-    ticks.setMatrixAt(i, dObj.matrix);
-  }
-  ringGroup.add(ticks);
-
-  tagPartGroup(ringGroup, 'ring', 'Outer Ring & Vernier Bezel', 'Precision titanium boundary carrying 24 hex micro-bolts and 72 compass ticks.');
+  tagPartGroup(ringGroup, 'ring', 'Outer Ring', 'Brushed titanium boundary framing the DX4GREY monogram.');
   root.add(ringGroup);
 
-  // 4. Central X Beams with recessed fiber strips (layer: 'x')
+  // 3. Central X Beams (layer: 'x')
   const xGroup = new THREE.Group();
   const xMat = primaryMat.clone();
   const makeBar = (len, thick, depth) => {
@@ -507,14 +358,7 @@ function buildDx4Sculpture() {
   const beamB = makeBar(3.15, 0.3, 0.22);
   beamB.rotation.z = -Math.PI / 4;
 
-  const stripGeo = new THREE.BoxGeometry(2.68, 0.024, 0.02);
-  const stripA = new THREE.Mesh(stripGeo, goldFiberMat);
-  stripA.rotation.z = Math.PI / 4;
-  stripA.position.z = 0.14;
-  const stripB = stripA.clone();
-  stripB.rotation.z = -Math.PI / 4;
-
-  xGroup.add(beamA, beamB, stripA, stripB);
+  xGroup.add(beamA, beamB);
   tagPartGroup(xGroup, 'x', 'Central X Intersection', 'Primary structural axis where software architecture meets silicon hardware.');
   root.add(xGroup);
 
@@ -580,78 +424,39 @@ function buildDx4Sculpture() {
   tagPartGroup(chevronsGroup, 'chevrons', 'Directional Chevrons', 'Bidirectional flow linking kernel and userspace, transmit and receive.');
   root.add(chevronsGroup);
 
-  // 7. Dual Articulated Gyroscopic Gimbal Rings + Orbital Data Conduits (layer: 'orbitals')
+  // 6. Delicate Twin Orbital Rings (layer: 'orbitals')
   const orbitalGroup = new THREE.Group();
-  const ringA = new THREE.Mesh(new THREE.TorusGeometry(2.68, 0.022, 10, 128), orbitalMat);
+  const ringA = new THREE.Mesh(new THREE.TorusGeometry(2.58, 0.009, 8, 128), orbitalMat);
   ringA.rotation.x = Math.PI * 0.38;
   ringA.rotation.y = Math.PI * 0.12;
-  const podA1 = new THREE.Mesh(new THREE.SphereGeometry(0.068, 12, 12), fiberMat);
-  podA1.position.set(2.68, 0, 0);
-  const podA2 = podA1.clone();
-  podA2.position.set(-2.68, 0, 0);
-  ringA.add(podA1, podA2);
 
-  const ringB = new THREE.Mesh(new THREE.TorusGeometry(3.16, 0.018, 10, 128), warmOrbitalMat);
+  const ringB = new THREE.Mesh(new THREE.TorusGeometry(3.02, 0.008, 8, 128), warmOrbitalMat);
   ringB.rotation.x = -Math.PI * 0.32;
   ringB.rotation.y = -Math.PI * 0.22;
-  const podB1 = new THREE.Mesh(new THREE.SphereGeometry(0.065, 12, 12), goldFiberMat);
-  podB1.position.set(0, 3.16, 0);
-  const podB2 = podB1.clone();
-  podB2.position.set(0, -3.16, 0);
-  ringB.add(podB1, podB2);
 
-  // 2 curved energy/data conduit tubes
-  const conduitMatA = createConduitMaterial(0x8ec5f0, 1.8);
-  const conduitMatB = createConduitMaterial(0xd9c5a0, 1.4);
-  const makeConduitCurve = (rad, tilt) => {
-    const pts = [];
-    for (let i = 0; i <= 40; i++) {
-      const a = (i / 40) * Math.PI * 2;
-      pts.push(new THREE.Vector3(Math.cos(a) * rad, Math.sin(a * 2) * tilt, Math.sin(a) * rad));
-    }
-    return new THREE.CatmullRomCurve3(pts, true);
-  };
-  const conduitA = new THREE.Mesh(new THREE.TubeGeometry(makeConduitCurve(2.42, 0.72), 96, 0.016, 8, true), conduitMatA);
-  const conduitB = new THREE.Mesh(new THREE.TubeGeometry(makeConduitCurve(2.92, -0.58), 96, 0.014, 8, true), conduitMatB);
-  conduitB.rotation.y = Math.PI * 0.5;
-
-  const meridianCage = new THREE.Mesh(
-    new THREE.IcosahedronGeometry(3.62, 2),
-    new THREE.MeshBasicMaterial({
-      color: 0x99b3d0,
-      wireframe: true,
-      transparent: true,
-      opacity: 0.065
-    })
-  );
-
-  const coreHaloMat = createAccretionHaloMaterial();
-  const coreHalo = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 5.6), coreHaloMat);
-  coreHalo.position.z = -0.04;
-
-  orbitalGroup.add(ringA, ringB, conduitA, conduitB, meridianCage, coreHalo);
-  tagPartGroup(orbitalGroup, 'orbitals', 'Gyro Gimbals & Data Conduits', 'Articulated orbital rings carrying animated pulse telemetry conduits.');
+  orbitalGroup.add(ringA, ringB);
+  tagPartGroup(orbitalGroup, 'orbitals', 'Orbital Rings', 'Delicate twin orbital rings framing the sculpture.');
   root.add(orbitalGroup);
 
-  // 8. Upgraded Keplerian Titanium Ring Belt (320 mixed shards + motes)
-  const shardCount = 320;
-  const shardGeo = new THREE.OctahedronGeometry(0.052, 0);
+  // 7. Subtle Keplerian Metallic Dust Ring (90 fine motes)
+  const shardCount = 90;
+  const shardGeo = new THREE.OctahedronGeometry(0.036, 0);
   const shardMat = new THREE.MeshStandardMaterial({
-    color: 0xd2deea,
-    metalness: 0.88,
-    roughness: 0.24,
-    emissive: 0x1e2c40,
-    emissiveIntensity: 0.42
+    color: 0xa8b8cc,
+    metalness: 0.85,
+    roughness: 0.32,
+    emissive: 0x0f1622,
+    emissiveIntensity: 0.08
   });
   const ringBelt = new THREE.InstancedMesh(shardGeo, shardMat, shardCount);
   const shardData = [];
   for (let i = 0; i < shardCount; i++) {
     shardData.push({
       angle: Math.random() * Math.PI * 2,
-      radius: 2.65 + Math.random() * 1.45,
-      yOff: (Math.random() - 0.5) * 0.42,
-      speed: 0.12 + Math.random() * 0.24,
-      scale: 0.35 + Math.pow(Math.random(), 1.6) * 1.45,
+      radius: 2.85 + Math.random() * 1.0,
+      yOff: (Math.random() - 0.5) * 0.28,
+      speed: 0.08 + Math.random() * 0.14,
+      scale: 0.3 + Math.random() * 0.45,
       spin: Math.random() * Math.PI * 2
     });
   }
@@ -660,14 +465,6 @@ function buildDx4Sculpture() {
   beltGroup.rotation.z = -0.22;
   beltGroup.add(ringBelt);
   root.add(beltGroup);
-
-  // 9. 3 Sleek Miniature Orbital Tech Probes
-  const satGroup = new THREE.Group();
-  const sat1 = buildMiniProbe(0x8ec5f0);
-  const sat2 = buildMiniProbe(0xd9c5a0);
-  const sat3 = buildMiniProbe(0xc5d6e6);
-  satGroup.add(sat1, sat2, sat3);
-  root.add(satGroup);
 
   // Layer registry for explode & per-part highlight
   const partMap = {
@@ -706,9 +503,8 @@ function buildDx4Sculpture() {
     });
     discMat.visible = mode !== 'wireframe';
     backingDisc.visible = mode !== 'wireframe';
-    orbitalMat.opacity = mode === 'wireframe' ? 0.62 : 0.38;
-    warmOrbitalMat.opacity = mode === 'wireframe' ? 0.56 : 0.38;
-    meridianCage.material.opacity = mode === 'wireframe' ? 0.16 : 0.065;
+    orbitalMat.opacity = mode === 'wireframe' ? 0.48 : 0.24;
+    warmOrbitalMat.opacity = mode === 'wireframe' ? 0.44 : 0.22;
     shardMat.wireframe = mode === 'wireframe';
   };
 
@@ -719,17 +515,9 @@ function buildDx4Sculpture() {
     partMap,
     ringA,
     ringB,
-    conduitA,
-    conduitB,
-    conduitMatA,
-    conduitMatB,
-    coreHalo,
-    coreHaloMat,
-    meridianCage,
     ringBelt,
     beltGroup,
     shardData,
-    satellites: [sat1, sat2, sat3],
     applyMaterialMode
   };
 }
@@ -874,9 +662,9 @@ export function createSpatialWorld(canvas) {
     composer.addPass(new RenderPass(scene, camera));
     bloomPass = new UnrealBloomPass(
       new THREE.Vector2(window.innerWidth, window.innerHeight),
-      0.44,
-      0.52,
-      0.76
+      0.24,
+      0.35,
+      0.88
     );
     composer.addPass(bloomPass);
     composer.addPass(new OutputPass());
@@ -1610,21 +1398,9 @@ export function createSpatialWorld(canvas) {
       });
     }
 
-    // DX4 core animations (with Resonance Surge actionBoost)
-    const energyPulse = Math.min(1, rippleStrength + actionBoost);
-    sculpture.ringA.rotation.z = elapsed * (0.22 + actionBoost * 0.9) * warpCurrent;
-    sculpture.ringB.rotation.z = -elapsed * (0.16 + actionBoost * 0.75) * warpCurrent;
-    sculpture.conduitA.rotation.y = elapsed * (0.28 + actionBoost * 1.1) * warpCurrent;
-    sculpture.conduitB.rotation.x = -elapsed * (0.22 + actionBoost * 0.95) * warpCurrent;
-    sculpture.conduitMatA.uniforms.uTime.value = elapsed;
-    sculpture.conduitMatB.uniforms.uTime.value = elapsed;
-    sculpture.conduitMatA.uniforms.uPulse.value = energyPulse;
-    sculpture.conduitMatB.uniforms.uPulse.value = energyPulse;
-    sculpture.coreHaloMat.uniforms.uTime.value = elapsed;
-    sculpture.coreHaloMat.uniforms.uPulse.value = energyPulse;
-    sculpture.coreHalo.scale.setScalar(1 + explodeCurrent * 0.26 + energyPulse * 0.26);
-    sculpture.meridianCage.rotation.y = -elapsed * 0.08 * warpCurrent;
-    sculpture.meridianCage.rotation.x = elapsed * 0.05 * warpCurrent;
+    // DX4 ring animations (with gentle Resonance Surge response)
+    sculpture.ringA.rotation.z = elapsed * (0.18 + actionBoost * 0.6) * warpCurrent;
+    sculpture.ringB.rotation.z = -elapsed * (0.14 + actionBoost * 0.5) * warpCurrent;
 
     // Explode layers smoothly along Z
     explodeCurrent += (explodeTarget - explodeCurrent) * Math.min(1, dt * 5.8);
@@ -1661,20 +1437,6 @@ export function createSpatialWorld(canvas) {
       sculpture.ringBelt.setMatrixAt(i, dummy.matrix);
     }
     sculpture.ringBelt.instanceMatrix.needsUpdate = true;
-
-    // 3 Orbiting Tech Probes
-    const [sat1, sat2, sat3] = sculpture.satellites;
-    const t1 = elapsed * 0.52 * warpCurrent;
-    sat1.position.set(Math.cos(t1) * 3.15, Math.sin(t1) * 1.4, Math.sin(t1) * 2.2);
-    sat1.rotation.set(elapsed * 0.6, -t1 + Math.PI * 0.5, 0);
-
-    const t2 = -elapsed * 0.42 * warpCurrent + 2.1;
-    sat2.position.set(Math.cos(t2) * 3.55, Math.cos(t2) * 1.8, Math.sin(t2) * 1.8);
-    sat2.rotation.set(-elapsed * 0.5, t2, 0.25);
-
-    const t3 = elapsed * 0.34 * warpCurrent + 4.1;
-    sat3.position.set(Math.sin(t3) * 2.85, Math.cos(t3) * 2.6, Math.cos(t3) * 1.6);
-    sat3.rotation.set(elapsed * 0.8, elapsed * 0.5, 0);
 
     // Expanding 3D shockwaves
     for (let i = shockwaves.length - 1; i >= 0; i--) {

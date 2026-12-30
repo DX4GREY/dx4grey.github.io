@@ -158,12 +158,12 @@
       "label": "DX4 Core",
       "title": "DX4GREY Precision Monogram",
       "subtitle": "BRAND ARCHITECTURE · INTERACTIVE LAYERED SCULPTURE",
-      "summary": "A multi-layer titanium and obsidian emblem uniting the Outer Ring, Central X, integrated D & 4, directional chevrons, recessed fiber strips, vernier ticks, and outer gyro gimbals inside a Keplerian shard belt.",
+      "summary": "A clean, multi-layer titanium and obsidian emblem uniting the Outer Ring, Central X, integrated D & 4, and directional chevrons framed by twin orbital rings.",
       "specs": [
         { "label": "LAYERS", "value": "6 Explodable Sub-Assemblies" },
-        { "label": "FRAMING", "value": "Recessed Fiber & Gyro Gimbals" },
-        { "label": "DETAILING", "value": "24 Hex Bolts · 72 Vernier Ticks" },
-        { "label": "ORBIT", "value": "320 Shards · 3 Sensor Probes" }
+        { "label": "FINISH", "value": "Brushed Titanium / Obsidian / Wire" },
+        { "label": "FRAMING", "value": "Twin Thin Orbital Rings" },
+        { "label": "ORBIT", "value": "90 Fine Metallic Dust Motes" }
       ],
       "relatedHref": "#about",
       "relatedLabel": "Read Symbol Philosophy"
